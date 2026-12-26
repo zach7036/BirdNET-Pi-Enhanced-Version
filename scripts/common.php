@@ -195,9 +195,38 @@ function is_authenticated() {
   $ret = false;
   if (isset($_SERVER['PHP_AUTH_USER'])) {
     $config = get_config();
-    $ret = ($_SERVER['PHP_AUTH_PW'] == $config['CADDY_PWD'] && $_SERVER['PHP_AUTH_USER'] == 'birdnet');
+    $ret = $_SERVER['PHP_AUTH_USER'] === 'birdnet'
+      && hash_equals((string)($config['CADDY_PWD'] ?? ''), (string)($_SERVER['PHP_AUTH_PW'] ?? ''));
   }
   return $ret;
+}
+
+/* This session's key, in every form of the station's own that restarts, updates, shuts down or clears
+   it. Another site can send a browser here, signed in as it is, but can't know the key. */
+function own_page_key() {
+  if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+  if (empty($_SESSION['own_page_key'])) $_SESSION['own_page_key'] = bin2hex(random_bytes(16));
+  return $_SESSION['own_page_key'];
+}
+
+/* Whether this is a form sent from one of the station's own pages: it carries the session's key, or the
+   browser says it was sent from this very address (which holds when a session couldn't be kept, as on
+   a full disk). A link followed is never one. */
+function from_own_page() {
+  if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') return false;
+  $key = $_POST['key'] ?? null;
+  if (is_string($key) && !empty($_SESSION['own_page_key']) && hash_equals($_SESSION['own_page_key'], $key)) return true;
+  $from = parse_url($_SERVER['HTTP_ORIGIN'] ?? '');
+  $here = strtolower($_SERVER['HTTP_HOST'] ?? '');
+  return $here !== '' && is_array($from) && isset($from['host'])
+    && strtolower($from['host'] . (isset($from['port']) ? ':' . $from['port'] : '')) === $here;
+}
+
+/* A text's length in letters, also where PHP came without mbstring (new installs before v2.9.0). */
+function text_length($text) {
+  if (function_exists('mb_strlen')) return mb_strlen($text, 'UTF-8');
+  $letters = preg_match_all('/./us', $text);
+  return $letters === false ? strlen($text) : $letters;
 }
 
 function is_protected_view($view) {
@@ -213,7 +242,8 @@ function is_protected_view($view) {
     'Webterm',
     'Adminer',
     'File',
-    'System Controls'
+    'System Controls',
+    'Wrennie'
   ];
   return in_array($view, $protected_views);
 }
@@ -278,8 +308,37 @@ function get_db() {
   return $_db;
 }
 
-function fetch_species_array($sort_by, $date=null) {
-  $db = get_db();
+/* A connection to count with: birds marked wrong (or hidden) in Review are left out of every query on
+   it. Lists of recordings read get_db(), and still show them, with what was answered. */
+function counting_db() {
+  static $_db = null;
+  if (!isset($_db)) {
+    $_db = new SQLite3('./scripts/birds.db', SQLITE3_OPEN_READONLY);
+    $_db->busyTimeout(1000);
+    leave_out_wrong_birds($_db);
+  }
+  return $_db;
+}
+
+/* From here on "detections" means, for this connection alone, the ones not marked wrong or hidden: a
+   view of that name, which SQLite looks up before the table. The marked ones are looked up once, by
+   their row, so counting a million detections stays quick. The view has no rowid. */
+function leave_out_wrong_birds($db) {
+  $marked = "FROM main.detection_reviews WHERE status IN ('false_positive', 'hidden')";
+  if (!db_query_single_safe($db, "SELECT COUNT(*) FROM main.sqlite_master WHERE type='table' AND name='detection_reviews'", 0, 'wrong birds table')
+      || !db_query_single_safe($db, "SELECT EXISTS (SELECT 1 $marked)", 0, 'wrong birds')) {
+    return;
+  }
+  $sql = "PRAGMA temp_store=MEMORY;
+    CREATE TEMP TABLE wrong_ids (id INTEGER PRIMARY KEY);
+    INSERT OR IGNORE INTO wrong_ids SELECT d.rowid FROM main.detection_reviews r
+      CROSS JOIN main.detections d ON d.File_Name = r.file_name WHERE r.status IN ('false_positive', 'hidden');
+    CREATE TEMP VIEW detections AS SELECT * FROM main.detections WHERE rowid NOT IN (SELECT id FROM temp.wrong_ids);";
+  if (!$db->exec($sql)) db_log_error($db, 'leave out wrong birds');
+}
+
+function fetch_species_array($sort_by, $date=null, $db=null) {
+  $db = $db ?? get_db();
   $where = (isset($date)) ? "WHERE Date == :date" : "";
   if ($sort_by === "occurrences") {
     $statement = $db->prepare("SELECT Date, Time, File_Name, Com_Name, Sci_Name, COUNT(*) as Count, MAX(Confidence) as MaxConfidence FROM detections $where GROUP BY Sci_Name ORDER BY COUNT(*) DESC");
@@ -299,7 +358,7 @@ function fetch_species_array($sort_by, $date=null) {
 }
 
 function fetch_best_detection($com_name) {
-  $db = get_db();
+  $db = counting_db();
   $statement = $db->prepare("SELECT Com_Name, Sci_Name, COUNT(*), MAX(Confidence), File_Name, Date, Time from detections WHERE Com_Name = :com_name");
   ensure_db_ok($statement);
   $statement->bindValue(':com_name', $com_name, SQLITE3_TEXT);
@@ -329,7 +388,7 @@ function fetch_all_detections($sci_name, $sort_by, $date=null) {
 }
 
 function get_summary() {
-  $db = get_db();
+  $db = counting_db();
   $totalcount = db_query_one_safe($db, 'SELECT COUNT(*) FROM detections', 'summary total detections') ?: ['COUNT(*)' => 0];
   $todaycount = db_query_one_safe($db, 'SELECT COUNT(*) FROM detections WHERE Date == DATE(\'now\', \'localtime\')', 'summary today detections') ?: ['COUNT(*)' => 0];
   $hourcount = db_query_one_safe($db, 'SELECT COUNT(*) FROM detections WHERE Date == Date(\'now\', \'localtime\') AND TIME >= TIME(\'now\', \'localtime\', \'-1 hour\')', 'summary last hour detections') ?: ['COUNT(*)' => 0];
@@ -1425,14 +1484,18 @@ function get_todays_story($db) {
 
 /* ===== Crowned clips: purge protection =====
    Extracted clips live at By_Date/<date>/<species dir>/<file>; the species
-   dir strips apostrophes and replaces spaces with underscores (classes.py).
+   dir is the bird's name made safe (species_dir_name).
    disk_check.sh / disk_species_clean.sh skip exact lines found in
    disk_check_exclude.txt, including the clip's .png spectrogram twin. */
 
+/* A bird's name as its folder and files are called: safe_name() in scripts/utils/classes.py. ("/": in
+   some languages a name holds one, and would be a folder inside a folder.) */
+function species_dir_name($com_name) {
+  return str_replace(["'", '/', ' '], ['', '_', '_'], $com_name);
+}
+
 function detection_clip_relative_path($date, $com_name, $file_name) {
-  $dir = str_replace("'", '', $com_name);
-  $dir = str_replace(' ', '_', $dir);
-  return $date . '/' . $dir . '/' . $file_name;
+  return $date . '/' . species_dir_name($com_name) . '/' . $file_name;
 }
 
 function purge_exclude_path() {

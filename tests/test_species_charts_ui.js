@@ -265,6 +265,8 @@ test('Charts: theme changes repaint all six canvases without refetching or losin
     for (const theme of ['dark', 'light', 'dark', 'light']) {
         await page.evaluate(theme => { chartText = []; document.documentElement.dataset.theme = theme; }, theme);
         await page.waitForFunction(() => charts.top.options.scales.xAxes[0].ticks.fontColor === getComputedStyle(document.querySelector('.analytics-dashboard')).getPropertyValue('--text-primary').trim());
+        // The page's own colors change over a moment (the shortest one, here): a frame later, they have.
+        await page.evaluate(() => Promise.all(document.getAnimations().map(change => change.finished.catch(() => {}))));
         await assertChartColors(page);
         assert.equal(requests.length, requestCount);
         assert.equal(await page.locator('#time-period').inputValue(), '30');
@@ -273,8 +275,10 @@ test('Charts: theme changes repaint all six canvases without refetching or losin
         assert.deepEqual(await page.evaluate(() => selectedSpecies), {patterns: ['House Sparrow'], trends: ['Northern Cardinal']});
     }
     // Data refresh after toggling still uses the current theme.
-    await page.evaluate(() => applyFilters());
-    await page.waitForLoadState('networkidle');
+    const answered = page.waitForResponse(() => true);
+    await page.evaluate(() => { applyFilters(); });
+    await answered; // (the page has been idle before, so waiting for idle alone returns at once)
+    await page.evaluate(() => { chartText = []; Object.values(charts).forEach(chart => chart.update(0)); });
     assert.ok(requests.length > requestCount);
     await assertChartColors(page);
 });

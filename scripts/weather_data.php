@@ -63,6 +63,24 @@ function weather_data_table($db, $now = null) {
   return 'birdnet_weather_effective';
 }
 
+/* For Insights > Weather, once a page: each hour's weather (weather_hours), and how often each bird was
+   heard in each hour with the weather it had (heard_in_weather, n times). Its questions read these.
+   Matching every detection to its hour's weather, for each question again, never finished on a
+   station with years of history. */
+function make_heard_in_weather($db, $weather_table) {
+  $sql = "CREATE TEMP TABLE weather_hours (Date DATE, Hour INT, Temp FLOAT, ConditionCode INT, WindSpeed FLOAT,
+      WindDirection FLOAT, PRIMARY KEY (Date, Hour));
+    INSERT OR IGNORE INTO weather_hours SELECT Date, Hour, Temp, ConditionCode, WindSpeed, WindDirection FROM $weather_table;
+    CREATE TEMP TABLE heard_in_weather (Sci_Name TEXT, Com_Name TEXT, n INT, Temp FLOAT, ConditionCode INT,
+      WindSpeed FLOAT, WindDirection FLOAT);
+    INSERT INTO heard_in_weather
+      SELECT h.Sci_Name, h.Com_Name, h.n, w.Temp, w.ConditionCode, w.WindSpeed, w.WindDirection FROM (
+        SELECT Date, CAST(substr(Time, 1, 2) AS INTEGER) AS Hour, Sci_Name, Com_Name, COUNT(*) AS n
+        FROM detections GROUP BY +Date, 2, +Sci_Name) h
+      CROSS JOIN weather_hours w ON w.Date = h.Date AND w.Hour = h.Hour;";
+  if (!$db->exec($sql)) db_log_error($db, 'heard in weather');
+}
+
 function weather_latest_sync($db) {
   if (!weather_table_exists($db, 'weather_sync_runs')) return null;
   $result = $db->query('SELECT * FROM weather_sync_runs ORDER BY Id DESC LIMIT 1');

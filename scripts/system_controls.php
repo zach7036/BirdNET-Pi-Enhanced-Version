@@ -107,7 +107,8 @@ window.addEventListener('pageshow', function(event) { if (event.persisted) reset
 <div id="systemCommandError" role="alert" hidden>
   <div class="ui-message ui-message-error">Could not submit this action. Refresh the page and try again.</div>
 </div>
-<form action="views.php" method="GET">
+<form action="views.php" method="POST">
+  <input type="hidden" name="key" value="<?php echo own_page_key(); ?>">
   <div>
     <button type="submit" name="submit" value="sudo reboot" onclick="return confirmSystemCommand(event, 'Reboot BirdNET-Pi', 'This will restart the Raspberry Pi and temporarily stop detection.', 'Reboot', true)">Reboot</button>
   </div>

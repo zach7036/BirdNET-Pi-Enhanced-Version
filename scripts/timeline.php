@@ -66,9 +66,9 @@ $tl_date = isset($_GET['date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['da
   }
 
   // Extracted clips live at By_Date/<date>/<species dir>/<file>; the species
-  // dir strips apostrophes and turns spaces into underscores.
+  // dir is the bird's name made safe (species_dir_name in common.php).
   function clipUrl(species, file) {
-    var dir = species.replace(/'/g, '').replace(/ /g, '_');
+    var dir = species.replace(/'/g, '').replace(/[ /]/g, '_');
     return '/By_Date/' + encodeURIComponent(date) + '/' + encodeURIComponent(dir) + '/' + encodeURIComponent(file);
   }
 

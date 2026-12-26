@@ -74,8 +74,7 @@ $end_str = date("Y-m-d", $enddate);
 $prior_start_str = date("Y-m-d", $prior_start);
 $prior_end_str = date("Y-m-d", $prior_end);
 
-$db = new SQLite3('./scripts/birds.db', SQLITE3_OPEN_READONLY);
-$db->busyTimeout(1000);
+$db = counting_db();
 
 // 1. Species counts for the current period
 $stmt1 = $db->prepare('SELECT Sci_Name, Com_Name, COUNT(*) as cnt FROM detections WHERE Date BETWEEN :start AND :end GROUP BY Sci_Name ORDER BY cnt DESC');

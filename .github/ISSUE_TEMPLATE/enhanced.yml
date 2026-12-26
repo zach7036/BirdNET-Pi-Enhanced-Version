@@ -1,0 +1,43 @@
+name: A problem with BirdNET-Pi Enhanced
+description: Something in BirdNET-Pi Enhanced doesn't work, or isn't right
+labels: ["enhanced"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please look at the [troubleshooting page](https://zach7036.github.io/BirdNET-Pi-Enhanced-Version/troubleshooting.html) first.
+        Is the Update button stuck? [Start here](https://github.com/zach7036/BirdNET-Pi-Enhanced-Version/blob/main/docs/UPDATE_RECOVERY.md).
+        This page is public: leave out passwords, addresses and where you live.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Enhanced's version
+      description: At the foot of Settings → System Controls.
+      placeholder: "v2.9.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: computer
+    attributes:
+      label: What does it run on?
+      options:
+        - Raspberry Pi 5
+        - Raspberry Pi 4B or 400
+        - Raspberry Pi 3B+
+        - Raspberry Pi Zero 2 W
+        - Another computer
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: From Settings → Log, or the installation log in your home folder. Look through it before you paste it.
+      render: text

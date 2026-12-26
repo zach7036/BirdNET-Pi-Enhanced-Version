@@ -290,6 +290,65 @@ class TestAppriseNotifications(unittest.TestCase):
 
     @patch('scripts.utils.helpers._load_settings')
     @patch('scripts.utils.notifications.notify')
+    def test_first_ever_alert_when_it_called_twice_right_away(self, mock_notify, mock_load_settings):
+        """Everything in a recording is saved before the alerts: a new bird may count two already."""
+        self.create_test_db()
+        self.create_apprise_config()
+        self.create_species_prefs("Myiarchus crinitus", notify_mode='first_lifetime')
+        conn = sqlite3.connect(self.db_file)
+        conn.execute("INSERT INTO detections (Sci_Name, Com_Name, Date) SELECT Sci_Name, Com_Name, Date FROM detections LIMIT 1")
+        conn.commit()
+        conn.close()
+        mock_load_settings.return_value = Settings.with_defaults()
+
+        sendAppriseNotifications(**self.get_default_params(), times_in_file=2)
+        self.assertEqual(mock_notify.call_count, 1)
+
+        # Two in all, and only one of them now: it was here before.
+        mock_notify.reset_mock()
+        notifications.species_last_detected = {}
+        sendAppriseNotifications(**self.get_default_params(), times_in_file=1)
+        self.assertEqual(mock_notify.call_count, 0)
+
+    @patch('scripts.utils.helpers._load_settings')
+    @patch('scripts.utils.notifications.notify')
+    def test_first_of_the_day_alert_when_it_called_twice_right_away(self, mock_notify, mock_load_settings):
+        """The same for the first time each day: asked for on the bird's page, or for every bird."""
+        for asked_for in ("this bird", "every bird"):
+            with self.subTest(asked_for):
+                self.tearDown()
+                self.setUp()
+                mock_notify.reset_mock()
+                self.create_test_db()
+                self.create_apprise_config()
+                settings = Settings.with_defaults()
+                if asked_for == "this bird":
+                    self.create_species_prefs("Myiarchus crinitus", notify_mode='first_daily')
+                else:
+                    settings["APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY"] = "1"
+                mock_load_settings.return_value = settings
+                conn = sqlite3.connect(self.db_file)
+                conn.execute("INSERT INTO detections (Sci_Name, Com_Name, Date) SELECT Sci_Name, Com_Name, Date FROM detections LIMIT 1")
+                conn.commit()
+                conn.close()
+
+                sendAppriseNotifications(**self.get_default_params(), times_in_file=2)
+                self.assertEqual(mock_notify.call_count, 1)
+                self.assertIn("first time today", mock_notify.call_args_list[0][0][0])
+
+                # Two today, and only one of them now: it was heard earlier today.
+                mock_notify.reset_mock()
+                notifications.species_last_detected = {}
+                sendAppriseNotifications(**self.get_default_params(), times_in_file=1)
+                self.assertEqual(mock_notify.call_count, 0)
+
+    def test_expected_birds_are_looked_up_by_the_detections_date(self):
+        # 1 October is in the calendar's week 40 and in BirdNET's 37th of 48
+        self.assertEqual(notifications.week_to_ask("2026-10-01", "40"), 37)
+        self.assertEqual(notifications.week_to_ask("not a date", "40"), "40")
+
+    @patch('scripts.utils.helpers._load_settings')
+    @patch('scripts.utils.notifications.notify')
     def test_rare_alerts(self, mock_notify, mock_load_settings):
         self.create_test_db()
         self.create_apprise_config()

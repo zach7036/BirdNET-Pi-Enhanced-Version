@@ -1,4 +1,5 @@
 <?php
+require __DIR__ . '/needs_password.php';
 /** Adminer - Compact database management
 * @link https://www.adminer.org/
 * @author Jakub Vrana, https://www.vrana.cz/

@@ -1,4 +1,5 @@
 <?php
+require __DIR__ . '/needs_password.php';
 echo '<a href="'.$_SERVER['PHP_SELF'].'" target="_blank">Open in new page</a>';
 /** Adminer - Compact database management
 * @link https://www.adminer.org/

@@ -92,9 +92,9 @@ fi
 NEWNAME_comname="${NEWNAME#*_}"
 NEWNAME_sciname="${NEWNAME%%_*}"
 
-# Replace spaces with underscores, and ' with "" (same logic as helpers.py)
-NEWNAME_comname_safe="$(echo "$NEWNAME_comname" | tr -d "'" | tr ' ' '_')"
-OLDNAME_comname_safe="$(echo "$OLDNAME_comname" | tr -d "'" | tr ' ' '_')"
+# Replace spaces and "/" with underscores, and ' with "" (same logic as safe_name in utils/classes.py)
+NEWNAME_comname_safe="$(echo "$NEWNAME_comname" | tr -d "'" | tr ' /' '__')"
+OLDNAME_comname_safe="$(echo "$OLDNAME_comname" | tr -d "'" | tr ' /' '__')"
 
 # Replace OLDNAME_comname_safe with NEWNAME_comname_safe in OLDNAME
 NEWNAME_filename="${OLDNAME//$OLDNAME_comname_safe/$NEWNAME_comname_safe}"

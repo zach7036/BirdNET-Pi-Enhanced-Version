@@ -1,4 +1,5 @@
 <?php
+require __DIR__ . '/../needs_password.php';
 //Default Configuration
 require_once '../../scripts/common.php';
 $config = get_config();

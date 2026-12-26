@@ -275,7 +275,7 @@ const TimelineView = {
 
         cl.detections.forEach(d => {
           const dConf = Math.round(d.confidence * 100);
-          const safeComName = cl.species.replace(/ /g, '_').replace(/'/g, '');
+          const safeComName = cl.species.replace(/[ /]/g, '_').replace(/'/g, '');
           const audioSrc = `By_Date/${this.currentDate}/${safeComName}/${d.file}`;
           const safeAudioSrc = audioSrc.replace(/'/g, "\\'");
           html += `

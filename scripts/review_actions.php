@@ -112,7 +112,7 @@ function save_detection_review($db, $body) {
   if ($action === 'undo') return undo_detection_review($db, $body['undo_token'] ?? null);
   if (!in_array($action, ['confirmed', 'false_positive', 'hidden', 'unsure', 'clear', 'skip', 'resume'], true)) throw new InvalidArgumentException('Invalid review action.');
   $note = $body['note'] ?? null;
-  if ($note !== null && (!is_string($note) || mb_strlen($note) > 2000)) throw new InvalidArgumentException('Note must be text of at most 2000 characters.');
+  if ($note !== null && (!is_string($note) || text_length($note) > 2000)) throw new InvalidArgumentException('Note must be text of at most 2000 characters.');
   $note = $note === null || trim($note) === '' ? null : trim($note);
   [$via, $where, $params] = review_target_query($body);
   return review_transaction($db, function () use ($db, $action, $note, $via, $where, $params) {

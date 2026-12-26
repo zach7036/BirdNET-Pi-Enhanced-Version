@@ -73,7 +73,10 @@ def get_todays_count(conn):
 @st.cache_data(ttl=300)
 def get_data(_conn: Connection, flush_cache):
     print_now('** get_data **')
-    df1 = pd.read_sql("SELECT Date, Time, Sci_Name, Com_Name, Confidence, File_Name FROM detections", con=_conn)
+    # Birds marked wrong (or hidden) in Review don't count here either
+    reviews = pd.read_sql("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'detection_reviews'", con=_conn)
+    wrong = "" if reviews.empty else " WHERE File_Name NOT IN (SELECT file_name FROM detection_reviews WHERE status IN ('false_positive', 'hidden'))"
+    df1 = pd.read_sql(f"SELECT Date, Time, Sci_Name, Com_Name, Confidence, File_Name FROM detections{wrong}", con=_conn)
     return df1
 
 
@@ -391,7 +394,7 @@ if daily is False:
                     recording = st.selectbox('Recordings', recordings.sort_index(ascending=False))
                     date_specie = df2.loc[df2['File_Name'] == recording, ['Date', 'Com_Name', 'Directory']]
                     date_dir = date_specie['Date'].values[0]
-                    specie_dir = date_specie['Directory'].values[0].replace(" ", "_").replace("'", "")
+                    specie_dir = date_specie['Directory'].values[0].replace(" ", "_").replace("/", "_").replace("'", "")
                     st.image(userDir + '/BirdSongs/Extracted/By_Date/' + date_dir + '/' + specie_dir + '/' + recording + '.png')
                     st.audio(userDir + '/BirdSongs/Extracted/By_Date/' + date_dir + '/' + specie_dir + '/' + recording)
                 except Exception:

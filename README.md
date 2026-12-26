@@ -1,5 +1,33 @@
 <div align="center">
 
+# Wrennie is here
+
+### The next version of BirdNET-Pi Enhanced, built from scratch.
+
+[**See Wrennie**](https://zach7036.github.io/wrennie/)  ·  [**Install it**](https://zach7036.github.io/wrennie/install.html)  ·  [**Move your station over**](https://zach7036.github.io/wrennie/moving.html)  ·  [**GitHub**](https://github.com/zach7036/Wrennie)
+
+<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/today-dark.webp"><img src="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/today.webp" width="100%" alt="Wrennie's Today page: a new bird today, the bird singing now with its photo, and the latest visits"></picture></a>
+
+<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/journal-dark.webp"><img src="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/journal.webp" width="32%" alt="Wrennie's Journal: a day's birds, with their photos and songs"></picture></a>
+<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/bird-dark.webp"><img src="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/bird.webp" width="32%" alt="One bird's page in Wrennie: its photo, its recordings and when it visits"></picture></a>
+<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/seasons-dark.webp"><img src="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/seasons.webp" width="32%" alt="Wrennie's Seasons page: which weeks each bird is here"></picture></a>
+
+</div>
+
+- **BirdNET's newest model,** BirdNET+ V3.0, which knows nearly 10,000 birds.
+- **Made for your phone too,** with alerts sent straight to it.
+- **Your history, recordings and settings come with you,** and one button goes back to Enhanced.
+
+It's free for personal use. It needs a Raspberry Pi 4, 400 or 5 with 2 GB of memory or more.
+
+> **On a Pi 3B+ or a Zero 2 W, or happy where you are?** BirdNET-Pi Enhanced is below. It still gets
+> fixes and a small update every couple of months.
+> [Staying on Enhanced](https://zach7036.github.io/BirdNET-Pi-Enhanced-Version/staying.html)
+
+---
+
+<div align="center">
+
 # BirdNET-Pi Enhanced Version
 
 ### Turn your Raspberry Pi into an intelligent, 24/7 backyard bird observatory.
@@ -190,6 +218,9 @@ notifications for, and pin a favorite recording as the species' best. Each speci
 confidence clips are protected from automatic disk cleanup (how many is a setting, default 2),
 a new higher-scoring clip takes over that protection automatically, and pinned clips are always
 kept.
+
+If one bird keeps being a mistake at your station, raise the score for that bird alone: **Score it
+needs**, on its page. The other birds stay as they are.
 
 ![The species gallery with high-resolution photographs, detection counts, and links to detail pages](docs/species_gallery_v2.png)
 
@@ -484,7 +515,7 @@ power and storage planning, watchdog limits, RTC options, privacy, and model lim
 
 BirdNET-Pi records audio around your home, so review its privacy controls for your installation:
 
-- **Human-voice filtering** — checks at least the top 10 predictions even at the default threshold `0`; raising the Advanced Settings threshold checks more predictions, and a detection near predicted speech is discarded rather than saved
+- **Human-voice filtering** — checks at least the top 10 predictions even at the default threshold `0`; raising the Advanced Settings threshold checks more predictions, and a detection near predicted speech is discarded rather than saved. Recordings sent to BirdWeather are silent in the moments a voice was heard
 - **Only short clips are normally kept** — during normal detection processing, full analysis segments are deleted after successful reporting; extracted clips remain
 - **Uploads are opt-in** — BirdWeather, Apprise, and heartbeat integrations require configuration; weather (while syncing is enabled) and the default Wikipedia image provider do make outbound requests
 

@@ -21,8 +21,9 @@ If your BirdNET-Pi has a different address, change only the `http://birdnetpi.lo
 part. Leave everything after it unchanged. You can find your station's address
 in the address bar when you open BirdNET-Pi; keep `https://` if that is what it uses.
 
-**Opening this address starts the update immediately, without a confirmation
-dialog.** Sign in with your station's administrator credentials if prompted.
+**Up to v2.8.4, opening this address starts the update immediately, without a
+confirmation dialog.** From v2.9.0 on it asks first: press **Yes, do it**. Sign in
+with your station's administrator credentials if prompted.
 
 ## Alternatively, use SSH or Web Terminal
 

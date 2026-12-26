@@ -19,11 +19,14 @@ if(isset($_GET['view']) && $_GET['view'] == "Species" && (isset($_GET['ajax_spec
 }
 
 $restore = "cat $home/BirdSongs/restore.log";
+// What a button on System Controls, Services or Station Doctor asks the station to do. (Settings pages
+// send a "submit" of their own, with their view.)
+$command_asked = $_POST['submit'] ?? $_GET['submit'] ?? null;
 
 $site_name = get_sitename();
 $current_view = isset($_GET['view']) ? $_GET['view'] : 'Now';
 $current_subview = isset($_GET['subview']) ? $_GET['subview'] : '';
-if (is_protected_view($current_view)) {
+if (is_protected_view($current_view) || (!isset($_GET['view']) && $command_asked !== null)) {
   ensure_authenticated();
 }
 $page_title = $current_view === 'Now' ? $site_name : $current_view . ' · ' . $site_name;
@@ -87,6 +90,8 @@ function nav_icon($name) {
   <script src="static/ui-helpers.js?v=<?php echo (int)@filemtime('static/ui-helpers.js'); ?>" defer></script>
   <script src="static/palette.js?v=<?php echo filemtime('static/palette.js'); ?>" defer></script>
   <script id="releaseUpdatesScript" src="static/release-updates.js?v=<?php echo (int)filemtime('static/release-updates.js'); ?>" data-silenced="<?php echo (($config['SILENCE_UPDATE_INDICATOR'] ?? '') == 1) ? '1' : '0'; ?>" defer></script>
+  <link rel="stylesheet" href="static/css/wrennie.css?v=<?php echo (int)@filemtime('static/css/wrennie.css'); ?>">
+  <script src="static/wrennie.js?v=<?php echo (int)@filemtime('static/wrennie.js'); ?>" defer></script>
 </head>
 <body>
 <div id="live-audio-panel">
@@ -452,6 +457,32 @@ function copyOutput(elem) {
 
 <div class="views">
 <?php
+/* Wrennie, the next version of BirdNET-Pi Enhanced: a notice on every page until its owner puts it
+   away ("Not now", for a month, in that browser) or has silenced update notices in Settings. On a
+   Pi where Wrennie is installed already (its owner went back to Enhanced), the notice is the way
+   back to it. */
+require_once 'scripts/wrennie_here.php';
+$wrennie_here = wrennie_here();
+if (($config['SILENCE_UPDATE_INDICATOR'] ?? '') != 1 && !in_array($current_view, ['Wrennie', 'Kiosk'], true) && $command_asked === null) { ?>
+<aside id="wrennieNotice" class="wrennie-notice" data-key="<?php echo $wrennie_here === null ? 'wrennie-notice-until' : 'wrennie-back-until'; ?>" aria-label="Wrennie, the next version of BirdNET-Pi Enhanced">
+  <span class="wrennie-mark" aria-hidden="true"><svg viewBox="210 240 875 800" focusable="false"><path fill-rule="evenodd" d="M228 818 L669 329 C714 279 766 255 821 255 C893 255 956 302 974 373 L1069 402 L974 457 L974 583 C974 709 894 818 785 818 L785 615 L590 818 Z M900 391 A33.5 33.5 0 1 0 833 391 A33.5 33.5 0 1 0 900 391 Z"/><path d="M590 818 H785 L610 1024 H414 Z"/></svg></span>
+<?php if ($wrennie_here === null) { ?>
+  <p><strong>Wrennie is here.</strong> The next version of BirdNET-Pi Enhanced is ready for this station. Your history comes with you, and you can go back.</p>
+  <div class="wrennie-notice-actions">
+    <a class="wrennie-button" href="?view=Wrennie">See what&rsquo;s new</a>
+    <button type="button" class="wrennie-quiet" id="wrennieNoticeLater">Not now</button>
+  </div>
+<?php } else { ?>
+  <p><strong>Wrennie is on this Pi.</strong> BirdNET-Pi Enhanced is running the station just now. You can switch back to Wrennie whenever you like.</p>
+  <div class="wrennie-notice-actions">
+    <a class="wrennie-button" href="?view=Wrennie">Switch back to Wrennie</a>
+    <button type="button" class="wrennie-quiet" id="wrennieNoticeLater">Not now</button>
+  </div>
+<?php } ?>
+</aside>
+<script>(function(){try{var n=document.getElementById('wrennieNotice');if(Number(localStorage.getItem(n.dataset.key)||0)>Date.now())n.hidden=true;}catch(e){}})();</script>
+<?php } ?>
+<?php
 function update_species_list($filename, $species, $add) {
     if($add){
         $str = file_get_contents($filename);
@@ -499,6 +530,10 @@ if(isset($_GET['view'])){
   if($_GET['view'] == "Now"){include('scripts/now.php');}
   if($_GET['view'] == "Live"){include('scripts/live.php');}
   if($_GET['view'] == "Doctor"){include('scripts/doctor.php');}
+  if($_GET['view'] == "Wrennie"){
+    ensure_authenticated();
+    include('scripts/wrennie.php');
+  }
   if($_GET['view'] == "Review"){include('scripts/review.php');}
   if($_GET['view'] == "Timeline"){include('scripts/timeline.php');}
   if($_GET['view'] == "Bird"){include('scripts/bird.php');}
@@ -543,6 +578,7 @@ if(isset($_GET['view'])){
                 <button type=\"submit\" name=\"view\" value=\"System Controls\" form=\"views\">System Controls".$updatediv."</button>
                 <button type=\"submit\" name=\"view\" value=\"Services\" form=\"views\">Services</button>
                 <button type=\"submit\" name=\"view\" value=\"View Log\" form=\"views\">Log</button>
+                <button type=\"submit\" name=\"view\" value=\"Wrennie\" form=\"views\">".($wrennie_here === null ? "Move to Wrennie" : "Switch back to Wrennie")."</button>
               </div>
               <div class=\"tools-group\">
                 <h3>📂 Data & Files</h3>
@@ -607,7 +643,7 @@ if(isset($_GET['view'])){
     echo "<iframe src='terminal'></iframe>";
   }
   if($_GET['view'] == "Styleguide"){include('styleguide.php');}
-} elseif(isset($_GET['submit'])) {
+} elseif($command_asked !== null) {
   ensure_authenticated();
   $allowedCommands = array('sudo systemctl stop livestream.service && sudo systemctl stop icecast2.service',
                      'sudo systemctl restart livestream.service && sudo systemctl restart icecast2.service',
@@ -654,9 +690,26 @@ if(isset($_GET['view'])){
     /* The sanitize filter at the top of this file HTML-encodes '&' to '&amp;',
        so compound '&&' commands can never match the allowlist unless decoded
        first. Safe: the command still has to exactly match an allowlist entry. */
-    $command = html_entity_decode($_GET['submit'], ENT_QUOTES);
+    $command = html_entity_decode($command_asked, ENT_QUOTES);
     if(in_array($command,$allowedCommands)){
-      if(isset($command)){
+      /* Done at once only for one of the station's own forms, which carry this session's key. A link
+         can come from anywhere (an email, another site, a bookmark): it gets a question instead.
+         ($restore only shows how a restore went.) */
+      if($command !== $restore && !from_own_page()){
+        $commands_named = ['update_birdnet.sh' => 'Update this station', 'sudo reboot' => 'Reboot this station',
+          'sudo shutdown now' => 'Shut this station down', 'sudo clear_all_data.sh' => 'Clear ALL data: every detection and recording, for good',
+          'restart_services.sh' => 'Restart the core services', 'stop_core_services.sh' => 'Stop the core services']; ?>
+<div class="ui-card command-question">
+  <h3><?php echo h($commands_named[$command] ?? 'Run this command'); ?>?</h3>
+  <p>A link asked for this, so nothing has been done yet.</p>
+  <p><code><?php echo h($command); ?></code></p>
+  <form action="views.php" method="POST">
+    <input type="hidden" name="key" value="<?php echo own_page_key(); ?>">
+    <button type="submit" class="ui-button-link" name="submit" value="<?php echo h($command); ?>">Yes, do it</button>
+    <a class="ui-button-link" href="index.php">No, go back</a>
+  </form>
+</div>
+<?php } else {
         $initcommand = $command;
 		  if (strpos($command, "systemctl") !== false) {
 			  //If there more than one command to execute, processes then separately

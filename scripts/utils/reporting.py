@@ -1,12 +1,14 @@
 import glob
 import json
 import logging
+import math
 import os
 import sqlite3
 import subprocess
 import tempfile
 import io
 import soundfile
+from collections import Counter
 from time import sleep
 
 import requests
@@ -87,6 +89,11 @@ def extract_detection(file: ParseFileName, detection: Detection):
     return new_file
 
 
+def cutoff_of(detection: Detection):
+    """The score the detection needed: the bird's own when it has one, or the station's."""
+    return get_settings()['CONFIDENCE'] if detection.cutoff is None else detection.cutoff
+
+
 def write_to_db(file: ParseFileName, detection: Detection):
     conf = get_settings()
     # Connect to SQLite Database
@@ -103,7 +110,7 @@ def write_to_db(file: ParseFileName, detection: Detection):
                 if cur.fetchone() is None:
                     cur.execute("INSERT INTO detections VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                                 (detection.date, detection.time, detection.scientific_name, detection.common_name, detection.confidence,
-                                 conf['LATITUDE'], conf['LONGITUDE'], conf['CONFIDENCE'], str(detection.week), conf['SENSITIVITY'],
+                                 conf['LATITUDE'], conf['LONGITUDE'], cutoff_of(detection), str(detection.week), conf['SENSITIVITY'],
                                  conf['OVERLAP'], os.path.basename(detection.file_name_extr)))
                     # (Date, Time, Sci_Name, Com_Name, str(score),
                     # Lat, Lon, Cutoff, Week, Sens,
@@ -131,7 +138,7 @@ def summary(file: ParseFileName, detection: Detection):
     conf = get_settings()
     s = (f'{detection.date};{detection.time};{detection.scientific_name};{detection.common_name};'
          f'{detection.confidence};'
-         f'{conf["LATITUDE"]};{conf["LONGITUDE"]};{conf["CONFIDENCE"]};{detection.week};{conf["SENSITIVITY"]};'
+         f'{conf["LATITUDE"]};{conf["LONGITUDE"]};{cutoff_of(detection)};{detection.week};{conf["SENSITIVITY"]};'
          f'{conf["OVERLAP"]}')
     return s
 
@@ -167,6 +174,9 @@ def write_to_json_file(file: ParseFileName, detections: [Detection]):
 def apprise(file: ParseFileName, detections: [Detection]):
     species_apprised_this_run = []
     conf = get_settings()
+    # All of them are in the database by now, so a bird that called twice in its very first recording
+    # already counts two: the alert for a first time has to know how many of them are these.
+    times_here = Counter(detection.species for detection in detections)
 
     for detection in detections:
         # Apprise of detection if not already alerted this run.
@@ -174,12 +184,23 @@ def apprise(file: ParseFileName, detections: [Detection]):
             try:
                 sendAppriseNotifications(detection.scientific_name, detection.common_name, str(detection.confidence), str(detection.confidence_pct),
                                          os.path.basename(detection.file_name_extr), detection.date, detection.time, str(detection.week),
-                                         conf['LATITUDE'], conf['LONGITUDE'], conf['CONFIDENCE'], conf['SENSITIVITY'], conf['OVERLAP'])
+                                         conf['LATITUDE'], conf['LONGITUDE'], cutoff_of(detection), conf['SENSITIVITY'], conf['OVERLAP'],
+                                         times_here[detection.species])
 
             except BaseException as e:
                 log.exception('Error during Apprise:', exc_info=e)
 
             species_apprised_this_run.append(detection.species)
+
+
+def silence_voices(data, samplerate, voices):
+    """The recording with every moment a voice was heard in made silent."""
+    if not voices:
+        return data
+    data = data.copy()
+    for start, stop in voices:
+        data[int(start * samplerate):int(min(len(data), math.ceil(stop * samplerate) if math.isfinite(stop) else len(data)))] = 0
+    return data
 
 
 def bird_weather(file: ParseFileName, detections: [Detection]):
@@ -189,6 +210,9 @@ def bird_weather(file: ParseFileName, detections: [Detection]):
     if detections:
         try:
             data, samplerate = soundfile.read(file.file_name)
+            # BirdWeather gets the whole recording, and anyone can play it there: people talking near
+            # the station are never in it.
+            data = silence_voices(data, samplerate, file.voices)
             buf = io.BytesIO()
             soundfile.write(buf, data, samplerate, format='FLAC')
             flac_data = buf.getvalue()

@@ -1,11 +1,12 @@
 import os
 import unittest
+from datetime import datetime
 from unittest.mock import patch
 
 from scripts.utils.analysis import run_analysis
-from scripts.utils.classes import ParseFileName
+from scripts.utils.classes import Detection, ParseFileName, birdnet_week
 from tests.helpers import TESTDATA, Settings
-from scripts.utils.analysis import filter_humans
+from scripts.utils.analysis import filter_humans, voices_in
 
 
 class TestRunAnalysis(unittest.TestCase):
@@ -46,6 +47,60 @@ class TestRunAnalysis(unittest.TestCase):
         for det, expected in zip(detections, expected_results):
             self.assertAlmostEqual(det.confidence, expected['confidence'], delta=1e-4)
             self.assertEqual(det.scientific_name, expected['sci_name'])
+
+
+class TestOwnScores(unittest.TestCase):
+    """A bird's own score (set on its page) decides for that bird, the station's for the others."""
+
+    def heard(self, raw, own_scores):
+        file = ParseFileName('/tmp/2024-02-24-birdnet-16:19:37.wav')
+        with patch('scripts.utils.helpers._load_settings', return_value=Settings.with_defaults()), \
+             patch('scripts.utils.analysis.load_global_model'), \
+             patch('scripts.utils.analysis.loadCustomSpeciesList', return_value=[]), \
+             patch('scripts.utils.analysis.get_language', return_value={'Ardea herodias': 'Great Blue Heron', 'Pica pica': 'Eurasian Magpie'}), \
+             patch('scripts.utils.analysis.readAudioData', return_value=[]), \
+             patch('scripts.utils.analysis.analyzeAudioData', return_value=(raw, [])), \
+             patch('scripts.utils.analysis.get_own_scores', return_value=own_scores):
+            return file, [(d.common_name, d.confidence, d.cutoff) for d in run_analysis(file)]
+
+    def test_higher_and_lower(self):
+        raw = {'0.0;3.0': [('Ardea herodias', 0.82), ('Pica pica', 0.6)],
+               '3.0;6.0': [('Ardea herodias', 0.9), ('Pica pica', 0.71)]}
+        self.assertEqual(self.heard(raw, {})[1], [('Great Blue Heron', 0.82, 0.7), ('Great Blue Heron', 0.9, 0.7), ('Eurasian Magpie', 0.71, 0.7)])
+        self.assertEqual(self.heard(raw, {'Ardea herodias': 0.85})[1], [('Great Blue Heron', 0.9, 0.85), ('Eurasian Magpie', 0.71, 0.7)])
+        self.assertEqual(self.heard(raw, {'Ardea herodias': 0.95, 'Pica pica': 0.6})[1], [('Eurasian Magpie', 0.6, 0.6), ('Eurasian Magpie', 0.71, 0.6)])
+
+    def test_the_recording_knows_when_a_voice_was_heard(self):
+        file, detections = self.heard({'0.0;3.0': [('Pica pica', 0.9)], '3.0;6.0': [('Human_Human', 0.0)], '6.0;9.0': [('Pica pica', 0.1)]}, {})
+        self.assertEqual((file.voices, len(detections)), ([(3.0, 6.0)], 1))
+
+
+class TestVoices(unittest.TestCase):
+
+    def test_none(self):
+        self.assertEqual(voices_in({}), [])
+        self.assertEqual(voices_in({'0.0;3.0': [('Bird_A', 0.9)], '3.0;6.0': [('Bird_B', 0.0)]}), [])
+
+    def test_a_voice_at_the_end_lasts_to_the_end(self):
+        human = [('Human_Human', 0.0)]
+        self.assertEqual(voices_in({'0.0;3.0': human, '2.0;5.0': human, '4.0;7.0': [('Bird_A', 0.9)], '6.0;9.0': human}),
+                         [(0.0, 3.0), (2.0, 5.0), (6.0, float('inf'))])
+
+
+class TestNamesAndWeeks(unittest.TestCase):
+
+    def test_the_model_is_asked_in_its_own_weeks(self):
+        """Four to a month: the calendar's week runs further ahead the later in the year it is."""
+        for day, week in (('2026-01-01', 1), ('2026-01-08', 2), ('2026-01-31', 4), ('2026-05-10', 18), ('2026-10-01', 37), ('2026-12-31', 48)):
+            self.assertEqual(birdnet_week(datetime.strptime(day, '%Y-%m-%d')), week, day)
+        self.assertEqual(ParseFileName('/tmp/2026-10-01-birdnet-06:00:00.wav').week, 37)
+
+    def test_the_database_keeps_the_calendars_week(self):
+        self.assertEqual(Detection(datetime(2026, 10, 1, 6), 0, 3, 'Pica pica', 'Eurasian Magpie', 0.9).week, 40)
+
+    def test_a_name_with_a_slash_is_one_folder(self):
+        d = Detection(datetime(2026, 10, 1, 6), 0, 3, 'Passerina cyanea', "Indigofink/Cooper's Fink", 0.9)
+        self.assertEqual(d.common_name_safe, 'Indigofink_Coopers_Fink')
 
 
 class TestFilterHumans(unittest.TestCase):

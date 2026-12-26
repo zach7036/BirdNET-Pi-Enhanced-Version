@@ -5,8 +5,7 @@
 error_reporting(E_ERROR);
 require_once 'scripts/common.php';
 
-$db = new SQLite3('./scripts/birds.db', SQLITE3_OPEN_READONLY);
-$db->busyTimeout(1000);
+$db = counting_db();
 
 $year = isset($_GET['y']) && preg_match('/^\d{4}$/', $_GET['y']) ? $_GET['y'] : date('Y');
 $y_start = $year . '-01-01';

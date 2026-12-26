@@ -13,7 +13,7 @@ $species_offset = request_int($_GET, 'offset', 0, 0, 1000000);
 $is_species_ajax = isset($_GET['ajax_species_batch']) && $_GET['ajax_species_batch'] == 'true';
 $is_csv_export = isset($_GET['export']) && $_GET['export'] == 'csv';
 
-$db = get_db();
+$db = counting_db();
 
 // Build WHERE clause for time period
 $where_clauses = [];

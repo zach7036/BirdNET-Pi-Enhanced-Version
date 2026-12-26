@@ -75,7 +75,7 @@ function collect_species_targets(SQLite3 $db, string $species, string $home, $ba
   $count = 0; $files = []; $dirs = []; $sci = null;
   while ($row = db_fetch_assoc_safe($res)) {
     $count++; if ($sci === null) $sci = $row['Sci_Name'];
-    $dir = str_replace([' ', "'"], ['_', ''], $row['Com_Name']);
+    $dir = species_dir_name($row['Com_Name']);
     $candidates = [
       join_path($home, 'BirdSongs/Extracted/By_Date',         $row['Date'], $dir, $row['File_Name']),
       join_path($home, 'BirdSongs/Extracted/By_Date/shifted', $row['Date'], $dir, $row['File_Name']),

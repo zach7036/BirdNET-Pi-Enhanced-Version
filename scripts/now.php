@@ -17,7 +17,7 @@ foreach ($story_lines as $line) {
 }
 
 $summary = get_summary();
-$visits_today = count(get_visits($db, []));
+$visits_today = count(get_visits(counting_db(), []));
 $gap_minutes = (int) round(get_visit_gap_seconds() / 60);
 
 // First-run checklist: shown until the essentials are done. Replaces the old

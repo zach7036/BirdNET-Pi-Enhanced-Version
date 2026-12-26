@@ -33,6 +33,10 @@ if ($bird_sci === '') {
             <option value="never">Never</option>
           </select>
         </label>
+        <label class="bird-notify-mode" title="A detection of this bird is only saved from this score. Raise it for a bird that keeps being a mistake.">
+          <span>Score it needs:</span>
+          <select id="ownScoreSel" class="ui-button-link" aria-label="Score a detection of this bird needs"></select>
+        </label>
         <a class="ui-button-link" id="infoLink" href="#" target="_blank" rel="noopener">Field guide &rarr;</a>
         <a class="ui-button-link" id="wikiLink" href="#" target="_blank" rel="noopener">Wikipedia &rarr;</a>
       </div>
@@ -140,9 +144,37 @@ if ($bird_sci === '') {
       .catch(function (e) { showActionResult(e.message, true); });
   });
 
+  // The score a detection of this bird needs: its own, or the station's (Advanced Settings).
+  function renderOwnScore(own, station) {
+    var scores = [];
+    for (var s = 50; s <= 95; s += 5) scores.push(s / 100);
+    if (own && scores.indexOf(own) === -1) scores.push(own);
+    document.getElementById('ownScoreSel').innerHTML =
+      '<option value="">Same as the others (' + station.toFixed(2) + ')</option>' +
+      scores.sort().map(function (s) { return '<option value="' + s + '">' + s.toFixed(2) + '</option>'; }).join('');
+    document.getElementById('ownScoreSel').value = own ? String(own) : '';
+  }
+
+  document.getElementById('ownScoreSel').addEventListener('change', function () {
+    var sel = this;
+    postJson('api/v1/species/prefs', { sci_name: sci, custom_threshold: sel.value === '' ? null : Number(sel.value) })
+      .then(function (j) {
+        prefs = j.prefs;
+        var own = Number(prefs.custom_threshold) || 0;
+        renderOwnScore(own, detail.station_score);
+        showActionResult(own
+          ? 'From the next recording on, this bird needs a score of ' + own.toFixed(2) + '. What is saved already stays.'
+          : 'This bird needs the same score as the others again.');
+      })
+      .catch(function (e) {
+        renderOwnScore(Number(prefs.custom_threshold) || 0, detail.station_score);
+        showActionResult(e.message, true);
+      });
+  });
+
   function renderStats(d) {
     var items = [
-      [d.total_detections.toLocaleString(window.BIRDNET_UNITS.numLocale), 'machine detections (raw)'],
+      [d.total_detections.toLocaleString(window.BIRDNET_UNITS.numLocale), 'detections'],
       [d.first_seen || '—', 'first heard'],
       [d.last_seen || '—', 'last heard'],
       [Math.round(d.best_confidence * 100) + '%', 'best confidence']
@@ -335,8 +367,9 @@ if ($bird_sci === '') {
       detail = d;
       document.getElementById('birdName').textContent = d.common_name;
       document.title = d.common_name + ' · BirdNET-Pi';
-      if (d.prefs) { prefs = { favorite: parseInt(d.prefs.favorite, 10) || 0, muted: parseInt(d.prefs.muted, 10) || 0 }; }
+      if (d.prefs) { prefs = { favorite: parseInt(d.prefs.favorite, 10) || 0, muted: parseInt(d.prefs.muted, 10) || 0, custom_threshold: d.prefs.custom_threshold }; }
       renderPrefButtons();
+      renderOwnScore(Number(prefs.custom_threshold) || 0, d.station_score);
       document.getElementById('notifyModeSel').value = (d.prefs && d.prefs.notify_mode) || 'default';
       var badges = [];
       // New = first heard within the last week (not merely "heard on one day ever")

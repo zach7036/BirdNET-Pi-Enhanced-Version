@@ -600,6 +600,15 @@ a.species-card-photo:hover img {
   gap: 10px;
 }
 
+.doctor-fix-buttons form {
+  display: contents;
+}
+
+.command-question {
+  max-width: 560px;
+  margin: 24px auto;
+}
+
 .doctor-output {
   margin-top: 12px;
   max-height: 320px;

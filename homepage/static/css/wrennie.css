@@ -1,0 +1,172 @@
+/* Wrennie, the next version of BirdNET-Pi Enhanced: the notice on every page, and the "Move to
+   Wrennie" page. Enhanced's own colours throughout (so both themes work); Wrennie's forest green
+   and cream only for its mark. */
+
+/* -- the notice --------------------------------------------------------------------------------- */
+.wrennie-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  max-width: 1120px;
+  margin: 0 auto 16px;
+  padding: 12px 16px;
+  text-align: left;
+  background: var(--bg-card, #fff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-left: 4px solid #203d2b;
+  border-radius: 12px;
+  color: var(--text-primary, #334155);
+}
+.wrennie-notice[hidden] { display: none; }
+.wrennie-notice p { margin: 0; flex: 1 1 260px; font-size: 0.95rem; line-height: 1.4; }
+.wrennie-notice .wrennie-mark { width: 36px; height: 36px; border-radius: 9px; }
+.wrennie-notice-actions { display: flex; align-items: center; gap: 8px; }
+.wrennie-notice a.wrennie-button, .wrennie-notice button { font-size: 0.9rem; padding: 8px 14px; min-height: 36px; }
+
+/* -- the mark ----------------------------------------------------------------------------------- */
+.wrennie-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: #203d2b;
+}
+.wrennie-mark svg { width: 62%; height: auto; display: block; fill: #f4efe3; }
+
+/* -- the page ----------------------------------------------------------------------------------- */
+.wrennie-page {
+  max-width: 1120px;
+  margin: 0 auto 8px;
+  padding: 0 4px;
+  text-align: left;
+  color: var(--text-primary, #334155);
+}
+.wrennie-head { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; }
+.wrennie-head h2 { margin: 2px 0 6px; font-size: 1.6rem; line-height: 1.2; color: var(--text-primary, #334155); }
+.wrennie-kicker { margin: 0; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary, #64748b); }
+.wrennie-lede { margin: 0; max-width: 62ch; line-height: 1.5; color: var(--text-secondary, #64748b); }
+/* (Wrennie's own website, beside what the page is about: seeing it is the best reason to move.) */
+.wrennie-page .wrennie-button.wrennie-look { flex: 0 0 auto; margin-left: auto; gap: 8px; border-width: 2px; background: var(--bg-card, #fff); color: var(--text-primary, #334155); }
+.wrennie-page .wrennie-button.wrennie-look:hover { color: var(--text-primary, #334155); background: var(--border-light, #f1f5f9); filter: none; }
+
+.wrennie-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.wrennie-card {
+  background: var(--bg-card, #fff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: var(--radius-lg, 16px);
+  box-shadow: var(--shadow-md, none);
+  padding: 14px 18px;
+}
+.wrennie-card h3 { margin: 0 0 8px; font-size: 1.05rem; text-align: left; color: var(--text-primary, #334155); }
+.wrennie-list { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 0.93rem; line-height: 1.4; }
+.wrennie-small { margin: 10px 0 0; font-size: 0.88rem; line-height: 1.45; color: var(--text-secondary, #64748b); }
+
+.wrennie-verdict { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; line-height: 1.45; }
+.wrennie-verdict[hidden], .wrennie-grid[hidden] { display: none; }
+.wrennie-verdict strong { display: block; font-size: 1rem; }
+.wrennie-verdict p { margin: 4px 0 0; font-size: 0.93rem; }
+.wrennie-wait { background: var(--border-light, #f1f5f9); color: var(--text-primary, #334155); }
+.wrennie-yes { background: var(--conf-high-bg, #dcfce7); color: var(--conf-high-text, #166534); }
+.wrennie-unsure { background: var(--conf-med-bg, #fef9c3); color: var(--conf-med-text, #854d0e); }
+.wrennie-no { background: var(--conf-low-bg, #fee2e2); color: var(--conf-low-text, #991b1b); }
+
+.wrennie-share {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 12px;
+  font-size: 0.93rem;
+  font-weight: 400;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.wrennie-share[hidden] { display: none; }
+.wrennie-share input { flex: 0 0 auto; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent, #4f46e5); }
+
+.wrennie-actions { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; margin-top: 14px; }
+.wrennie-actions[hidden] { display: none; }
+.wrennie-actions .wrennie-small { margin: 0; }
+.wrennie-page .wrennie-button, .wrennie-notice .wrennie-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid var(--accent, #4f46e5);
+  border-radius: 10px;
+  background: var(--accent, #4f46e5);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.wrennie-page .wrennie-button:hover, .wrennie-notice .wrennie-button:hover { color: #fff; filter: brightness(1.08); }
+.wrennie-page .wrennie-button[hidden] { display: none; }
+.wrennie-page .wrennie-button:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+.wrennie-page .wrennie-button.wrennie-quiet, .wrennie-notice button.wrennie-quiet {
+  background: transparent;
+  color: var(--text-primary, #334155);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* -- the move, step by step ---------------------------------------------------------------------- */
+.wrennie-progress h3 { font-size: 1.2rem; }
+.wrennie-progress h3:focus { outline: none; }
+.wrennie-steps { list-style: none; margin: 14px 0 4px; padding: 0; display: grid; gap: 10px; }
+.wrennie-steps li { display: flex; align-items: center; gap: 12px; font-size: 0.98rem; color: var(--text-secondary, #64748b); }
+/* (Switching back to a Wrennie that is installed has one step: the others are put away.) */
+.wrennie-steps li[hidden] { display: none; }
+.wrennie-dot { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border, #e2e8f0); box-sizing: border-box; }
+.wrennie-steps li.wrennie-done { color: var(--text-primary, #334155); }
+.wrennie-steps li.wrennie-done .wrennie-dot {
+  border-color: #15803d;
+  background: #15803d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
+}
+.wrennie-steps li.wrennie-now { color: var(--text-primary, #334155); font-weight: 600; }
+/* (What is worth knowing about a step, while it is the one under way.) */
+.wrennie-steps small { display: none; }
+.wrennie-steps li.wrennie-now[data-step="history"] { align-items: flex-start; }
+.wrennie-steps li.wrennie-now[data-step="history"] .wrennie-dot { margin-top: 3px; }
+.wrennie-steps li.wrennie-now small { display: block; margin-top: 2px; font-size: 0.88rem; font-weight: 400; line-height: 1.45; color: var(--text-secondary, #64748b); }
+.wrennie-steps li.wrennie-now .wrennie-dot, .wrennie-spinner { border-color: var(--border, #e2e8f0); border-top-color: var(--accent, #4f46e5); }
+.wrennie-steps li.wrennie-stopped { color: var(--conf-low-text, #991b1b); font-weight: 600; }
+.wrennie-steps li.wrennie-stopped .wrennie-dot { border-color: currentColor; }
+.wrennie-spinner { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid; box-sizing: border-box; }
+@media (prefers-reduced-motion: no-preference) {
+  .wrennie-steps li.wrennie-now .wrennie-dot, .wrennie-spinner { animation: wrennie-turn 0.9s linear infinite; }
+}
+@keyframes wrennie-turn { to { transform: rotate(360deg); } }
+.wrennie-progress .wrennie-verdict { margin-top: 14px; }
+.wrennie-log {
+  max-height: 260px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-align: left;
+  white-space: pre-wrap;
+}
+#wrennieLogWrap { margin-top: 12px; font-size: 0.9rem; }
+#wrennieLogWrap summary { cursor: pointer; }
+
+@media (max-width: 900px) {
+  .wrennie-grid { grid-template-columns: 1fr; }
+  .wrennie-head { align-items: flex-start; flex-wrap: wrap; }
+  .wrennie-head > div { flex: 1 1 0; min-width: 0; }
+  .wrennie-page .wrennie-button.wrennie-look { flex: 1 1 100%; margin-left: 0; }
+  .wrennie-head h2 { font-size: 1.35rem; }
+  .wrennie-mark { width: 52px; height: 52px; border-radius: 13px; }
+}

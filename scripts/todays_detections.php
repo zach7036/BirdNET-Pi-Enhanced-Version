@@ -39,7 +39,7 @@ if(isset($_GET['comname'])) {
 $days = request_int($_GET, 'days', 30, 1, 3650);
 
 // Prepare a SQL statement to retrieve the detection data for the specified bird
-$stmt = $db->prepare('SELECT Date, COUNT(*) AS Detections FROM detections WHERE Com_Name = :com_name AND Date BETWEEN DATE("now", "-' . $days . ' days") AND DATE("now") GROUP BY Date');
+$stmt = counting_db()->prepare('SELECT Date, COUNT(*) AS Detections FROM detections WHERE Com_Name = :com_name AND Date BETWEEN DATE("now", "-' . $days . ' days") AND DATE("now") GROUP BY Date');
 
 // Bind the bird name parameter to the SQL statement
 $stmt->bindValue(':com_name', $birdName);
@@ -175,9 +175,8 @@ if(isset($_GET['ajax_detections']) && $_GET['ajax_detections'] == "true"  ) {
   {
     $iterations++;
 
-    $comname = preg_replace('/ /', '_', $todaytable['Com_Name']);
+    $comname = species_dir_name($todaytable['Com_Name']);
     $comnamegraph = str_replace("'", "\'", $todaytable['Com_Name']);
-    $comname = preg_replace('/\'/', '', $comname);
     $filename = "/By_Date/".date('Y-m-d')."/".$comname."/".$todaytable['File_Name'];
     $filename_formatted = $todaytable['Date']."/".$comname."/".$todaytable['File_Name'];
     $sciname = preg_replace('/ /', '_', $todaytable['Sci_Name']);

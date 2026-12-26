@@ -21,7 +21,7 @@ $chart2 = "Combo2-$theDate.png";
 $db = new SQLite3('./scripts/birds.db', SQLITE3_OPEN_READONLY);
 $db->busyTimeout(1000);
 
-$statement1 = $db->prepare("SELECT COUNT(*) FROM detections WHERE Date == :date");
+$statement1 = counting_db()->prepare("SELECT COUNT(*) FROM detections WHERE Date == :date");
 ensure_db_ok($statement1);
 $statement1->bindValue(':date', $theDate, SQLITE3_TEXT);
 $result1 = db_execute_safe($db, $statement1, 'history total detections');

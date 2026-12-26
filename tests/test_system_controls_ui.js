@@ -34,6 +34,7 @@ async function fixture(t, {shared = true, services = false} = {}) {
     markup = markup.replace('<?php do_service_mount("' + action + '");?>',
       'value="sudo systemctl ' + action + ' test-recordings.mount &amp;&amp; sudo reboot"');
   }
+  markup = markup.replaceAll('<?php echo own_page_key(); ?>', 'this-sessions-key');
   markup = '<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/style.css"></head><body>' +
     '<link rel="stylesheet" href="/static/css/pages.css">' + markup.replace(/<\?php[\s\S]*?\?>/g, '') + '</body></html>';
   await context.route('**/*', async route => {
@@ -47,7 +48,7 @@ async function fixture(t, {shared = true, services = false} = {}) {
       if (url.pathname === '/static/RobotoFlex-Regular.ttf') return route.fulfill({contentType: 'font/ttf',
         body: fs.readFileSync(path.join(root, 'homepage/static/RobotoFlex-Regular.ttf'))});
       if (url.pathname === '/views.php' || url.pathname === '/scripts/backup.php') {
-        state.requests.push({url, method: req.method()});
+        state.requests.push({url, method: req.method(), body: [...new URLSearchParams(req.postData() || '')]});
         if (url.pathname === '/scripts/backup.php') return route.fulfill({
           contentType: 'application/octet-stream',
           headers: {'Content-Disposition': 'attachment; filename="mock-backup.txt"'},
@@ -92,9 +93,10 @@ async function submit(f, selector) {
 function assertCommand(f, command, count = 1) {
   assert.equal(f.state.requests.length, count);
   const request = f.state.requests.at(-1);
-  assert.equal(request.method, 'GET');
+  assert.equal(request.method, 'POST', 'a form of the station, never a link');
   assert.equal(request.url.pathname, '/views.php');
-  assert.deepEqual([...request.url.searchParams], [['submit', command]], 'exactly the confirmed command, with no stale values');
+  assert.equal(request.url.search, '');
+  assert.deepEqual(request.body, [['key', 'this-sessions-key'], ['submit', command]], 'exactly the confirmed command, with no stale values');
 }
 
 async function assertReset(page) {

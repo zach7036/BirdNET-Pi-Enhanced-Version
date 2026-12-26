@@ -3,8 +3,7 @@ error_reporting(E_ERROR);
 ini_set('display_errors', 1);
 require_once 'scripts/common.php';
 
-$db = new SQLite3('./scripts/birds.db', SQLITE3_OPEN_READONLY);
-$db->busyTimeout(1000);
+$db = counting_db();
 
 // Get active subview. Whitelisted: the value is echoed into the page and used
 // in the fragment-cache key, so arbitrary input must never get through.
@@ -119,6 +118,7 @@ function render_seasonal_species_item($s) {
     $month_initials = ['J','F','M','A','M','J','J','A','S','O','N','D'];
     $expected_segments = isset($s['expected_segments']) && is_array($s['expected_segments']) ? $s['expected_segments'] : array_fill(0, 48, 0.0);
     $actual_segments = isset($s['actual_segments']) && is_array($s['actual_segments']) ? $s['actual_segments'] : array_fill(0, 48, 0);
+    $most_actual = max(1, ...array_map('intval', array_values($actual_segments)));
 ?>
             <div class="insights-stats-item" style="flex-wrap: wrap; gap: 12px; padding: 16px 20px;">
                 <div style="flex: 1 1 220px;">
@@ -143,7 +143,7 @@ function render_seasonal_species_item($s) {
                             ?>
                             <div class="seasonal-bar-wrap" title="<?php echo h($tooltip); ?>">
                                 <div class="seasonal-bar-expected" style="height: <?php echo max(5, $expected * 30); ?>%;"></div>
-                                <div class="seasonal-bar-actual <?php echo $actual > 0 ? 'detected' : ''; ?>" style="height: <?php echo max(5, $expected * 30); ?>%;"></div>
+                                <div class="seasonal-bar-actual <?php echo $actual > 0 ? 'detected' : ''; ?>" style="height: <?php echo max(8, round(100 * $actual / $most_actual)); ?>%;"></div>
                             </div>
                         <?php endfor; ?>
                     </div>
@@ -378,6 +378,7 @@ if ($subview == 'environmental') {
     $weather_table = weather_data_table($db);
     $has_weather = db_query_single_safe($db, "SELECT COUNT(*) FROM $weather_table", 0, 'insights weather row count') > 0;
     if ($has_weather) {
+        make_heard_in_weather($db, $weather_table);
         /* Bracket edges live in °F (how weather is stored), but in Celsius
            mode the edges land on exact 5°C steps (32/41/.../86°F = 0/5/.../30°C)
            so the bins are real Celsius bins, not relabeled Fahrenheit ones. */
@@ -393,7 +394,7 @@ if ($subview == 'environmental') {
             $bracket_case .= " WHEN w.Temp < $edge THEN '" . $bracket_labels[$bi] . "'";
         }
         $bracket_case .= " ELSE '" . end($bracket_labels) . "' END";
-        $temp_res = db_query_safe($db, "SELECT $bracket_case as bracket, COUNT(*) as det_count, COUNT(DISTINCT d.Sci_Name) as species_count, ROUND(AVG(w.Temp), 1) as avg_temp FROM detections d INNER JOIN $weather_table w ON d.Date = w.Date AND CAST(substr(d.Time, 1, 2) AS INTEGER) = w.Hour GROUP BY bracket", 'insights weather temperature brackets');
+        $temp_res = db_query_safe($db, "SELECT $bracket_case as bracket, SUM(w.n) as det_count, COUNT(DISTINCT w.Sci_Name) as species_count, ROUND(SUM(w.Temp * w.n) / SUM(w.n), 1) as avg_temp FROM heard_in_weather w GROUP BY bracket", 'insights weather temperature brackets');
         $master_brackets = [];
         foreach ($bracket_labels as $bl) {
             $master_brackets[$bl] = ['bracket' => $bl, 'det_count' => 0, 'species_count' => 0];
@@ -425,10 +426,9 @@ if ($subview == 'environmental') {
                 WHEN w.ConditionCode BETWEEN 95 AND 99 THEN 'Thunderstorm'
                 ELSE 'Unknown'
             END as description,
-            COUNT(*) as det_count, 
-            COUNT(DISTINCT d.Sci_Name) as species_count 
-            FROM detections d 
-            INNER JOIN $weather_table w ON d.Date = w.Date AND CAST(substr(d.Time, 1, 2) AS INTEGER) = w.Hour
+            SUM(w.n) as det_count,
+            COUNT(DISTINCT w.Sci_Name) as species_count
+            FROM heard_in_weather w
             WHERE w.ConditionCode IS NOT NULL
             GROUP BY description", 'insights weather conditions');
         
@@ -468,10 +468,9 @@ if ($subview == 'environmental') {
         // 1. Bracket totals
         $wind_res = db_query_safe($db, "SELECT
             $wind_case as bracket,
-            COUNT(*) as det_count,
-            COUNT(DISTINCT d.Sci_Name) as species_count
-            FROM detections d
-            INNER JOIN $weather_table w ON d.Date = w.Date AND CAST(substr(d.Time, 1, 2) AS INTEGER) = w.Hour
+            SUM(w.n) as det_count,
+            COUNT(DISTINCT w.Sci_Name) as species_count
+            FROM heard_in_weather w
             WHERE w.WindSpeed IS NOT NULL
             GROUP BY bracket", 'insights weather wind speed');
 
@@ -498,9 +497,8 @@ if ($subview == 'environmental') {
                 WHEN w.WindDirection < 292.5 THEN 'W'
                 ELSE 'NW'
             END as cardinal,
-            COUNT(*) as det_count
-            FROM detections d 
-            INNER JOIN $weather_table w ON d.Date = w.Date AND CAST(substr(d.Time, 1, 2) AS INTEGER) = w.Hour
+            SUM(w.n) as det_count
+            FROM heard_in_weather w
             WHERE w.WindSpeed IS NOT NULL AND w.WindDirection IS NOT NULL
             GROUP BY bracket, cardinal", 'insights weather wind direction');
 
@@ -518,7 +516,7 @@ if ($subview == 'environmental') {
             }
         }
         $wind_impact = $unified_wind;
-        $ideal_res = db_query_safe($db, "SELECT d.Com_Name, ROUND(AVG(w.Temp), 1) as avg_temp, ROUND(MIN(w.Temp), 1) as min_temp, ROUND(MAX(w.Temp), 1) as max_temp, COUNT(*) as cnt FROM detections d INNER JOIN $weather_table w ON d.Date = w.Date AND CAST(substr(d.Time, 1, 2) AS INTEGER) = w.Hour WHERE w.Temp IS NOT NULL GROUP BY d.Sci_Name HAVING cnt >= 5 ORDER BY cnt DESC", 'insights species ideal temperature');
+        $ideal_res = db_query_safe($db, "SELECT w.Com_Name, ROUND(SUM(w.Temp * w.n) / SUM(w.n), 1) as avg_temp, ROUND(MIN(w.Temp), 1) as min_temp, ROUND(MAX(w.Temp), 1) as max_temp, SUM(w.n) as cnt FROM heard_in_weather w WHERE w.Temp IS NOT NULL GROUP BY w.Sci_Name HAVING cnt >= 5 ORDER BY cnt DESC", 'insights species ideal temperature');
         while($row = db_fetch_assoc_safe($ideal_res)) {
             $row['avg_temp'] = display_temp($row['avg_temp'], 1);
             $row['min_temp'] = display_temp($row['min_temp'], 1);
@@ -532,7 +530,7 @@ if ($subview == 'environmental') {
             FROM detections d
             LEFT JOIN (
                 SELECT Date, AVG(Temp) as avg_temp
-                FROM $weather_table
+                FROM weather_hours
                 WHERE Temp IS NOT NULL
                 GROUP BY Date
             ) dw ON dw.Date = d.Date
@@ -712,7 +710,6 @@ if ($subview == 'dashboard') {
     }
 }
 
-$db->close();
 ?>
 
 <style>
@@ -1360,7 +1357,7 @@ $db->close();
     <!-- Seasonal Presence -->
     <section class="insights-section" style="margin-top: 30px;">
         <?php $seasonal_loaded_count = count($seasonal_top); ?>
-        <div class="insights-section-title">🗓️ Seasonal Presence <span class="info-btn">i<span class="info-tooltip" style="width: 340px;"><strong>Classification Guide:</strong><br>• <strong>Year-round:</strong> Detected across 9+ months<br>• <strong>Seasonal:</strong> Detected across 3-8 months<br>• <strong>Transient:</strong> Detected &lt;3 months<br><br><strong>Data Accuracy Disclaimer:</strong><br>These classifications may be inaccurate if the station has been running for less than a full year, as it lacks seasonal historical context.<br><br>Bar <strong>height</strong> is expected frequency. <strong>Purple highlights</strong> are actual detections.</span></span></div>
+        <div class="insights-section-title">🗓️ Seasonal Presence <span class="info-btn">i<span class="info-tooltip" style="width: 340px;"><strong>Classification Guide:</strong><br>• <strong>Year-round:</strong> Detected across 9+ months<br>• <strong>Seasonal:</strong> Detected across 3-8 months<br>• <strong>Transient:</strong> Detected &lt;3 months<br><br><strong>Data Accuracy Disclaimer:</strong><br>These classifications may be inaccurate if the station has been running for less than a full year, as it lacks seasonal historical context.<br><br><strong>Purple bars</strong> are your detections: the tallest is this bird&rsquo;s busiest week. The <strong>gray bars</strong> behind them are how often the bird is expected here.</span></span></div>
         <div class="insights-stats-list" id="seasonal-presence-list">
             <?php if(empty($seasonal_top)): ?>
             <div class="insights-stats-item">

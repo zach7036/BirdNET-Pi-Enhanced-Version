@@ -205,7 +205,7 @@ if(isset($_GET['ajax_new_species_details']) && $_GET['ajax_new_species_details']
   header('Content-Type: application/json');
   
   // Specific query for New Species Today
-  $stmt = $db->prepare("SELECT Com_Name, Sci_Name FROM detections WHERE Date = DATE('now', 'localtime') AND Sci_Name NOT IN (SELECT DISTINCT Sci_Name FROM detections WHERE Date < DATE('now', 'localtime')) GROUP BY Sci_Name ORDER BY Com_Name ASC");
+  $stmt = counting_db()->prepare("SELECT Com_Name, Sci_Name FROM detections WHERE Date = DATE('now', 'localtime') AND Sci_Name NOT IN (SELECT DISTINCT Sci_Name FROM detections WHERE Date < DATE('now', 'localtime')) GROUP BY Sci_Name ORDER BY Com_Name ASC");
   ensure_db_ok_json($stmt);
   $res = db_execute_safe($db, $stmt, 'overview new species details');
 
@@ -260,10 +260,9 @@ if(isset($_GET['ajax_detections']) && $_GET['ajax_detections'] == "true" && isse
   // hopefully one of the 5 most recent detections has an image that is valid, we'll use that one as the most recent detection until the newer ones get their images created
   while($mostrecent = db_fetch_assoc_safe($result4)) {
     $rows_examined++;
-    $comname = preg_replace('/ /', '_', $mostrecent['Com_Name']);
+    $comname = species_dir_name($mostrecent['Com_Name']);
     $sciname = preg_replace('/ /', '_', $mostrecent['Sci_Name']);
     $comnamegraph = str_replace("'", "\'", $mostrecent['Com_Name']);
-    $comname = preg_replace('/\'/', '', $comname);
     $filename = "By_Date/".$mostrecent['Date']."/".$comname."/".$mostrecent['File_Name'];
 
     // check to make sure the image actually exists, sometimes it takes a minute to be created\

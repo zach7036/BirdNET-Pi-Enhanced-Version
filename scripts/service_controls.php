@@ -45,7 +45,8 @@ function confirmServiceReboot(event, action) {
   return confirm('This will reboot, are you sure?');
 }
 </script>
-<form action="views.php" method="GET">
+<form action="views.php" method="POST">
+  <input type="hidden" name="key" value="<?php echo own_page_key(); ?>">
     <h3>Live Audio Stream <?php echo service_status("livestream.service");?></h3>
   <div role="group" class="btn-group-center">
     <button type="submit" name="submit" value="sudo systemctl stop livestream.service && sudo systemctl stop icecast2.service">Stop</button>

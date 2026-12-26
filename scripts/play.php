@@ -169,8 +169,8 @@ if(isset($_GET['changefile']) && isset($_GET['newname'])) {
       $new_sci = substr($newname, 0, strpos($newname, '_'));
       $new_com = substr($newname, strpos($newname, '_') + 1);
       // Same sanitization and substitution the rename script applies
-      $old_com_safe = str_replace(' ', '_', str_replace("'", '', $old_row['Com_Name']));
-      $new_com_safe = str_replace(' ', '_', str_replace("'", '', $new_com));
+      $old_com_safe = species_dir_name($old_row['Com_Name']);
+      $new_com_safe = species_dir_name($new_com);
       $new_file = str_replace($old_com_safe, $new_com_safe, $oldname);
 
       $rw = null;
@@ -829,8 +829,7 @@ if(!isset($_GET['species']) && !isset($_GET['filename'])){
     $values = array();
     while($results=db_fetch_assoc_safe($result))
     {
-      $dir_name = str_replace("'", '', $results['Com_Name']);
-      if(realpath($home."/BirdSongs/Extracted/By_Date/".$date."/".str_replace(" ", "_", $dir_name)) !== false){
+      if(realpath($home."/BirdSongs/Extracted/By_Date/".$date."/".species_dir_name($results['Com_Name'])) !== false){
         $birds[] = $results['Sci_Name'];
         $values[] = get_label($results, $_GET['sort'], $_GET['date']);
       }
@@ -1137,8 +1136,7 @@ $url = $info_url['URL'];
   $iter=0;
   while($results=db_fetch_assoc_safe($result2))
   {
-    $comname = preg_replace('/ /', '_', $results['Com_Name']);
-    $comname = preg_replace('/\'/', '', $comname);
+    $comname = species_dir_name($results['Com_Name']);
     $date = $results['Date'];
     $filename = "/By_Date/".$date."/".$comname."/".$results['File_Name'];
     $filename_shifted = "/By_Date/shifted/".$date."/".$comname."/".$results['File_Name'];
@@ -1260,8 +1258,7 @@ echo "</div>"; // close recording-detail-wrap
       </th></tr>";
       while($results=db_fetch_assoc_safe($result2))
       {
-        $comname = preg_replace('/ /', '_', $results['Com_Name']);
-        $comname = preg_replace('/\'/', '', $comname);
+        $comname = species_dir_name($results['Com_Name']);
         $date = $results['Date'];
         $filename = "/By_Date/".$date."/".$comname."/".$results['File_Name'];
         $filename_shifted = "/By_Date/shifted/".$date."/".$comname."/".$results['File_Name'];

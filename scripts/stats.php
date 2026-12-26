@@ -10,7 +10,7 @@ ini_set('display_errors', 0);
 require_once 'scripts/common.php';
 $home = get_home();
 
-$result = fetch_species_array($_GET['sort']);
+$result = fetch_species_array($_GET['sort'], null, counting_db());
 
 
 if (get_included_files()[0] === __FILE__) {
@@ -234,8 +234,7 @@ while($results=db_fetch_assoc_safe($result3)){
   $name = $results['Com_Name'];
   $sciname = $results['Sci_Name'];
   $dbsciname = preg_replace('/ /', '_', $sciname);
-  $comname = preg_replace('/ /', '_', $results['Com_Name']);
-  $comname = preg_replace('/\'/', '', $comname);
+  $comname = species_dir_name($results['Com_Name']);
   $linkname = preg_replace('/_/', '+', $dbsciname);
   $filename = "/By_Date/".$date."/".$comname."/".$results['File_Name'];
   $engname = get_com_en_name($sciname);
@@ -245,8 +244,7 @@ while($results=db_fetch_assoc_safe($result3)){
   $url_title = $info_url['TITLE'];
   
   // Fetch Analytics for this species
-  $db = new SQLite3('./scripts/birds.db', SQLITE3_OPEN_READONLY);
-  $db->busyTimeout(1000);
+  $db = counting_db();
   $stmt = $db->prepare('SELECT Confidence FROM detections WHERE Com_Name = :com_name');
   $stmt->bindValue(':com_name', htmlspecialchars_decode($species, ENT_QUOTES));
   $conf_result = db_execute_safe($db, $stmt, 'stats confidence distribution');
@@ -269,7 +267,6 @@ while($results=db_fetch_assoc_safe($result3)){
   while ($row = db_fetch_assoc_safe($seasonal_result)) {
       $seasonal_data[intval($row['Month'])] = $row['Count'];
   }
-  $db->close();
   
   $conf_labels = json_encode(array_keys($conf_bins));
   $conf_values = json_encode(array_values($conf_bins));

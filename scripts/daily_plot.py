@@ -21,7 +21,10 @@ def get_data(now=None):
     conn = sqlite3.connect(uri, uri=True)
     if now is None:
         now = datetime.now()
-    df = pd.read_sql_query(f"SELECT * from detections WHERE Date = DATE('{now.strftime('%Y-%m-%d')}')",
+    # Birds marked wrong (or hidden) in Review don't count here either
+    reviews = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'detection_reviews'").fetchone()
+    wrong = " AND File_Name NOT IN (SELECT file_name FROM detection_reviews WHERE status IN ('false_positive', 'hidden'))" if reviews else ""
+    df = pd.read_sql_query(f"SELECT * from detections WHERE Date = DATE('{now.strftime('%Y-%m-%d')}'){wrong}",
                            conn)
 
     # Convert Date and Time Fields to Panda's format

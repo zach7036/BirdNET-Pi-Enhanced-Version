@@ -43,7 +43,8 @@ $db = new SQLite3(__ROOT__ . '/scripts/birds.db', SQLITE3_OPEN_READONLY);
 $db->busyTimeout(1000);
 
 // Reviewed false positives / hidden detections are excluded from curated
-// analytics; raw streams (recent feed, timeline) stay unfiltered.
+// analytics (counting_db); the recent feed and the list of visits stay
+// unfiltered, and say what was answered.
 $fp_pred = review_exclusion_sql($db);
 $fp_and = $fp_pred === '' ? '' : ' AND ' . $fp_pred;
 $fp_where = $fp_pred === '' ? '' : ' WHERE ' . $fp_pred;
@@ -242,8 +243,8 @@ if (preg_match('#^/api/v1/system/health$#', $requestUri)) {
   elseif ($sort_by === 'com_name') $order_by = 'Com_Name ASC';
   elseif ($sort_by === 'confidence') $order_by = 'MAX(Confidence) DESC';
 
-  $count_stmt = $db->prepare("SELECT COUNT(*) AS total FROM (SELECT Sci_Name FROM detections $where_sql GROUP BY Sci_Name)");
-  $list_stmt = $db->prepare("SELECT Com_Name, Sci_Name, COUNT(*) as Count, MAX(Confidence) as MaxConf, MIN(Date) as FirstDate FROM detections $where_sql GROUP BY Sci_Name ORDER BY $order_by LIMIT :limit OFFSET :offset");
+  $count_stmt = counting_db()->prepare("SELECT COUNT(*) AS total FROM (SELECT Sci_Name FROM detections $where_sql GROUP BY Sci_Name)");
+  $list_stmt = counting_db()->prepare("SELECT Com_Name, Sci_Name, COUNT(*) as Count, MAX(Confidence) as MaxConf, MIN(Date) as FirstDate FROM detections $where_sql GROUP BY Sci_Name ORDER BY $order_by LIMIT :limit OFFSET :offset");
   if ($search !== '') {
     $count_stmt->bindValue(':search', '%' . $search . '%', SQLITE3_TEXT);
     $list_stmt->bindValue(':search', '%' . $search . '%', SQLITE3_TEXT);
@@ -567,7 +568,7 @@ if (preg_match('#^/api/v1/system/health$#', $requestUri)) {
 
   // Visits are the shared clustering layer (common.php). Each visit is
   // listed under the hour it started in and may span hour boundaries.
-  $visits = get_visits($db, ['date' => $date, 'include_detections' => true]);
+  $visits = get_visits(counting_db(), ['date' => $date, 'include_detections' => true]);
 
   $total_detections = 0;
   $species_set = [];
@@ -697,7 +698,7 @@ if (preg_match('#^/api/v1/system/health$#', $requestUri)) {
 
 } elseif (preg_match('#^/api/v1/dashboard/now$#', $requestUri)) {
   $summary = get_summary();
-  $visits_today = get_visits($db, []);
+  $visits_today = get_visits(counting_db(), []);
 
   // The hero never shows a visit whose best detection was reviewed away
   $hero_reviews = [];
@@ -716,12 +717,12 @@ if (preg_match('#^/api/v1/system/health$#', $requestUri)) {
     }
   }
   if ($latest !== null) {
-    $first_stmt = $db->prepare('SELECT MIN(Date) AS first_seen FROM detections WHERE Sci_Name = :sci');
+    $first_stmt = counting_db()->prepare('SELECT MIN(Date) AS first_seen FROM detections WHERE Sci_Name = :sci');
     $first_stmt->bindValue(':sci', $latest['sci_name'], SQLITE3_TEXT);
     $first_row = db_fetch_assoc_safe(db_execute_safe($db, $first_stmt, 'now first seen'));
     $latest['first_seen'] = $first_row ? $first_row['first_seen'] : null;
     $latest['is_new_lifetime'] = ($latest['first_seen'] === $latest['date']);
-    $latest['visits_last_7_days'] = count(get_visits($db, ['days' => 7, 'sci_name' => $latest['sci_name']]));
+    $latest['visits_last_7_days'] = count(get_visits(counting_db(), ['days' => 7, 'sci_name' => $latest['sci_name']]));
     $latest['clip_path'] = detection_clip_relative_path($latest['date'], $latest['species'], $latest['best_file']);
     // Server-computed so browser clock or timezone differences can't skew it
     $latest['seconds_ago'] = max(0, time() - strtotime($latest['date'] . ' ' . $latest['last_time']));
@@ -780,16 +781,24 @@ if (preg_match('#^/api/v1/system/health$#', $requestUri)) {
     api_error('sci_name is required');
   }
 
-  $info_stmt = $db->prepare('SELECT Com_Name, COUNT(*) AS total, MIN(Date) AS first_seen, MAX(Date) AS last_seen, MAX(Confidence) AS best_confidence FROM detections WHERE Sci_Name = :sci');
+  $counting = counting_db();
+  $info_sql = 'SELECT Com_Name, COUNT(*) AS total, MIN(Date) AS first_seen, MAX(Date) AS last_seen, MAX(Confidence) AS best_confidence FROM detections WHERE Sci_Name = :sci';
+  $info_stmt = $counting->prepare($info_sql);
   $info_stmt->bindValue(':sci', $sci, SQLITE3_TEXT);
-  $info = db_fetch_assoc_safe(db_execute_safe($db, $info_stmt, 'species detail info'));
+  $info = db_fetch_assoc_safe(db_execute_safe($counting, $info_stmt, 'species detail info'));
   if (!$info || !(int)$info['total']) {
-    api_error('Species not found', 404);
+    // Every detection of it was marked wrong: its page still opens (its score, its alerts), and counts none.
+    $name_stmt = $db->prepare('SELECT Com_Name FROM detections WHERE Sci_Name = :sci LIMIT 1');
+    $name_stmt->bindValue(':sci', $sci, SQLITE3_TEXT);
+    $name_row = db_fetch_assoc_safe(db_execute_safe($db, $name_stmt, 'species detail name'));
+    if (!$name_row) {
+      api_error('Species not found', 404);
+    }
+    $info = ['Com_Name' => $name_row['Com_Name'], 'total' => 0, 'first_seen' => null, 'last_seen' => null, 'best_confidence' => null];
   }
 
-
   $daily = [];
-  $daily_stmt = $db->prepare("SELECT Date, COUNT(*) AS count FROM detections WHERE Sci_Name = :sci AND Date >= DATE('now', 'localtime', '-30 days') GROUP BY Date ORDER BY Date ASC");
+  $daily_stmt = $counting->prepare("SELECT Date, COUNT(*) AS count FROM detections WHERE Sci_Name = :sci AND Date >= DATE('now', 'localtime', '-30 days') GROUP BY Date ORDER BY Date ASC");
   $daily_stmt->bindValue(':sci', $sci, SQLITE3_TEXT);
   $daily_res = db_execute_safe($db, $daily_stmt, 'species detail daily');
   while ($row = db_fetch_assoc_safe($daily_res)) {
@@ -797,7 +806,7 @@ if (preg_match('#^/api/v1/system/health$#', $requestUri)) {
   }
 
   $hourly = array_fill(0, 24, 0);
-  $hourly_stmt = $db->prepare('SELECT CAST(strftime("%H", Time) AS INTEGER) AS hour, COUNT(*) AS count FROM detections WHERE Sci_Name = :sci GROUP BY hour');
+  $hourly_stmt = $counting->prepare('SELECT CAST(strftime("%H", Time) AS INTEGER) AS hour, COUNT(*) AS count FROM detections WHERE Sci_Name = :sci GROUP BY hour');
   $hourly_stmt->bindValue(':sci', $sci, SQLITE3_TEXT);
   $hourly_res = db_execute_safe($db, $hourly_stmt, 'species detail hourly');
   while ($row = db_fetch_assoc_safe($hourly_res)) {
@@ -806,7 +815,7 @@ if (preg_match('#^/api/v1/system/health$#', $requestUri)) {
 
   // Daily counts for the past year (calendar heatmap on the Birds detail page)
   $calendar = [];
-  $cal_stmt = $db->prepare("SELECT Date, COUNT(*) AS count FROM detections WHERE Sci_Name = :sci AND Date >= DATE('now','localtime','-365 days') GROUP BY Date ORDER BY Date ASC");
+  $cal_stmt = $counting->prepare("SELECT Date, COUNT(*) AS count FROM detections WHERE Sci_Name = :sci AND Date >= DATE('now','localtime','-365 days') GROUP BY Date ORDER BY Date ASC");
   $cal_stmt->bindValue(':sci', $sci, SQLITE3_TEXT);
   $cal_res = db_execute_safe($db, $cal_stmt, 'species detail calendar');
   while ($row = db_fetch_assoc_safe($cal_res)) {
@@ -836,7 +845,7 @@ if (preg_match('#^/api/v1/system/health$#', $requestUri)) {
     }
   }
 
-  $recent_visits = array_slice(get_visits($db, ['days' => 7, 'sci_name' => $sci]), -10);
+  $recent_visits = array_slice(get_visits($counting, ['days' => 7, 'sci_name' => $sci]), -10);
   foreach ($recent_visits as $i => $v) {
     $recent_visits[$i]['clip_path'] = detection_clip_relative_path($v['date'], $v['species'], $v['best_file']);
   }
@@ -854,6 +863,7 @@ if (preg_match('#^/api/v1/system/health$#', $requestUri)) {
     'first_seen' => $info['first_seen'],
     'last_seen' => $info['last_seen'],
     'best_confidence' => $best_info['best_confidence'] ?? round((float)$info['best_confidence'], 4),
+    'station_score' => (float)(get_config()['CONFIDENCE'] ?? 0.7),
     'best_recording' => $best_info['best_recording'],
     'purged_best' => $best_info['purged_best'],
     'daily_30d' => $daily,
@@ -1450,7 +1460,7 @@ if (preg_match('#^/api/v1/system/health$#', $requestUri)) {
   if ($text === '') {
     api_error('body is required');
   }
-  if (mb_strlen($text) > 2000) {
+  if (text_length($text) > 2000) {
     api_error('note too long (max 2000 characters)');
   }
   $note_date = null;

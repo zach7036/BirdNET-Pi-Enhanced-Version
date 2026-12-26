@@ -1,7 +1,7 @@
 <?php
 // Station Doctor (Phase 2): plain-English health checks with one-click fixes.
 // Checks come from /api/v1/station/doctor; the fix buttons reuse the existing
-// whitelisted command mechanism in views.php (?submit=...), which is
+// whitelisted command mechanism in views.php (a form's "submit"), which is
 // authenticated. Weather sync and the support bundle run here, auth-gated.
 error_reporting(E_ERROR);
 // This file is both included from views.php and requested directly for its
@@ -68,12 +68,15 @@ if (isset($_GET['support_bundle']) && $_GET['support_bundle'] == 'true') {
 
   <div class="ui-card doctor-fixes">
     <h3>Quick fixes</h3>
-    <p class="doctor-intro">These run the same maintenance commands as Tools &gt; Services and require sign-in.</p>
+    <p class="doctor-intro">These run the same maintenance commands as Settings &gt; Services and require sign-in.</p>
     <div class="doctor-fix-buttons">
-      <a class="ui-button-link" href="index.php?submit=<?php echo rawurlencode('sudo systemctl restart birdnet_recording.service'); ?>">Restart recording</a>
-      <a class="ui-button-link" href="index.php?submit=<?php echo rawurlencode('sudo systemctl restart birdnet_analysis.service'); ?>">Restart analysis</a>
-      <a class="ui-button-link" href="index.php?submit=<?php echo rawurlencode('sudo systemctl restart icecast2.service && sudo systemctl restart livestream.service'); ?>">Restart livestream</a>
-      <a class="ui-button-link" href="index.php?submit=<?php echo rawurlencode('restart_services.sh'); ?>">Restart core services</a>
+      <form action="views.php" method="POST">
+        <input type="hidden" name="key" value="<?php echo own_page_key(); ?>">
+        <button type="submit" class="ui-button-link" name="submit" value="sudo systemctl restart birdnet_recording.service">Restart recording</button>
+        <button type="submit" class="ui-button-link" name="submit" value="sudo systemctl restart birdnet_analysis.service">Restart analysis</button>
+        <button type="submit" class="ui-button-link" name="submit" value="sudo systemctl restart icecast2.service &amp;&amp; sudo systemctl restart livestream.service">Restart livestream</button>
+        <button type="submit" class="ui-button-link" name="submit" value="restart_services.sh">Restart core services</button>
+      </form>
       <button type="button" class="ui-button-link" id="syncWeatherBtn" <?php if (!weather_sync_enabled($config)) echo 'disabled title="Weather syncing is disabled in Settings."'; ?>><?php echo weather_sync_enabled($config) ? 'Sync weather now' : 'Weather sync disabled'; ?></button>
       <button type="button" class="ui-button-link" id="supportBundleBtn">Support bundle</button>
     </div>

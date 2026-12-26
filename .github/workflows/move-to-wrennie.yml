@@ -1,0 +1,79 @@
+# The next update (v2.9.0), tried on a throwaway machine: its PHP read by the PHP versions stations
+# run, its scripts linted, its tests, and its pages asked for on a stand-in station
+# (tests/station_pages.sh). Then the "Move to Wrennie" page, the button and what runs behind them,
+# with a stand-in for Wrennie's installer (tests/wrennie_station.sh). Nothing is downloaded from
+# Wrennie's releases and nothing is installed.
+name: Move to Wrennie
+
+on:
+  push:
+    branches: [move-to-wrennie]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  station:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Its PHP is read by the PHP versions stations run
+        run: |
+          files="$(git ls-files 'homepage/*.php' 'scripts/*.php' 'tests/*.php' | tr '\n' ' ')"
+          for version in 8.2 8.4; do  # Raspberry Pi OS 12 and 13
+            docker run --rm -v "$PWD":/app -w /app "php:$version-cli-alpine" \
+              sh -c "php -v | head -n1; for f in $files; do php -l \$f > /tmp/said || { cat /tmp/said; exit 1; }; done"
+          done
+          php -v | head -n1
+          for f in $files; do php -l "$f" > /tmp/said || { cat /tmp/said; exit 1; }; done
+
+      - name: Its scripts are sound
+        run: |
+          bash -n scripts/wrennie_move.sh
+          shellcheck -S warning scripts/wrennie_move.sh tests/wrennie_station.sh tests/wrennie_stand_in_installer.sh tests/wrennie_stand_in_switch.sh tests/station_pages.sh
+          for f in scripts/birdnet_changeidentification.sh scripts/disk_species_clean.sh scripts/disk_species_count.sh scripts/install_services.sh scripts/update_birdnet_snippets.sh; do bash -n "$f"; done
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Its own tests, and the update check's, on a real PHP
+        run: |
+          python -m pip install --quiet pytest==7.1.2
+          python -m pytest -q -rs tests/test_wrennie_move.py tests/test_release_updates.py
+
+      - name: What it listens for, alerts about and counts
+        run: |
+          python -m pip install --quiet flake8 "numpy<2" soundfile librosa resampy requests tzlocal pillow pandas apprise==1.9.5 paho-mqtt \
+            https://github.com/feranick/TFlite-builds/releases/download/v2.17.1/tflite_runtime-2.17.1-cp311-cp311-linux_x86_64.whl
+          flake8 --extend-ignore=C901,E402,E203 scripts/utils scripts/species.py scripts/daily_plot.py scripts/plotly_streamlit.py \
+            tests/test_analysis.py tests/test_apprise_notifications.py tests/test_counting.py tests/test_reporting.py tests/test_wrennie_move.py
+          python -m pytest -q -rs tests/test_analysis.py tests/test_apprise_notifications.py tests/test_reporting.py tests/test_counting.py tests/test_local_weather.py
+
+      - name: A stand-in station
+        run: sudo WRENNIE_STATION=throwaway bash tests/wrennie_station.sh up
+
+      - name: Its pages, and who may do what
+        run: |
+          sudo bash tests/station_pages.sh
+          php tests/test_station_pages.php
+          for f in review_data review_workflow review_cases; do php "tests/test_$f.php"; done
+
+      - name: The page, the button and what runs behind them
+        run: sudo bash tests/wrennie_station.sh ask
+
+      - name: The same, in a real browser
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          WRENNIE_STATION=http://127.0.0.1:8123 WRENNIE_STATION_AUTH="$(cat /tmp/wrennie-station/auth)" \
+            BIRDNET_TEST_BROWSER=chrome node --test tests/test_wrennie_station_ui.js
+          BIRDNET_TEST_BROWSER=chrome node --test tests/test_system_controls_ui.js tests/test_bird_score_ui.js tests/test_release_updates_ui.js tests/test_system_version_ui.js tests/test_species_charts_ui.js tests/test_review_ui.js tests/test_review_guided_ui.js tests/test_heatmap_layout.js tests/test_weather_ui.js
+
+      - name: What the stand-in station said
+        if: always()
+        run: |
+          sudo tail -n 60 /tmp/wrennie-station/server.log || true
+          sudo cat /run/wrennie-move/install.log || true

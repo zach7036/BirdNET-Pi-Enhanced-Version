@@ -5,6 +5,7 @@ from datetime import datetime
 from .helpers import DB_PATH
 
 _DB = None
+_OWN_SCORES = {}
 
 
 def get_db():
@@ -72,6 +73,26 @@ def get_species_prefs(sci_name):
         return dict(row) if row else None
     except sqlite3.Error:
         return None
+
+
+def get_own_scores():
+    """The birds that need a score of their own (set on the bird's page): {scientific name: score}.
+
+    Asked by the analysis for every recording, over a connection of its own: the shared one above
+    belongs to the thread that reports. While the database is busy the last answer stands, so a bird
+    isn't suddenly held to the station's score again."""
+    global _OWN_SCORES
+    try:
+        con = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True, timeout=2)
+        try:
+            rows = con.execute("SELECT sci_name, custom_threshold FROM species_prefs WHERE custom_threshold > 0 AND custom_threshold <= 1").fetchall()
+        finally:
+            con.close()
+        _OWN_SCORES = {sci_name: float(score) for sci_name, score in rows}
+    except sqlite3.Error as e:
+        if 'no such' in str(e):  # no table, or no column: nobody has set one
+            _OWN_SCORES = {}
+    return _OWN_SCORES
 
 
 def get_summary():

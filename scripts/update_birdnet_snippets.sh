@@ -174,6 +174,12 @@ if ! which inotifywait &>/dev/null;then
   apt-get -y install inotify-tools
 fi
 
+# New installs of Enhanced up to v2.8.4 came without it, and couldn't save a note
+if ! dpkg -s php-mbstring &>/dev/null; then
+  ensure_apt_updated
+  apt-get -y install php-mbstring
+fi
+
 apprise_version=$($HOME/BirdNET-Pi/birdnet/bin/python3 -c "import apprise; print(apprise.__version__)")
 [[ $apprise_version != "1.9.5" ]] && sudo_with_user $HOME/BirdNET-Pi/birdnet/bin/pip3 install apprise==1.9.5
 version=$($HOME/BirdNET-Pi/birdnet/bin/python3 -c "import streamlit; print(streamlit.__version__)")

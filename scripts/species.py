@@ -2,6 +2,7 @@ import argparse
 import datetime
 import os
 
+from utils.classes import birdnet_week
 from utils.helpers import get_settings, MODEL_PATH
 from utils.models import MDataModel1, MDataModel2
 
@@ -16,9 +17,9 @@ if __name__ == '__main__':
     conf = get_settings()
     lat = conf.getfloat('LATITUDE')
     lon = conf.getfloat('LONGITUDE')
-    week = datetime.datetime.today().isocalendar()[1]
+    week = birdnet_week(datetime.date.today())  # the model's own weeks: four to a month
 
-    print(f'Getting species list for {lat}/{lon}, Week {week}...', flush=True)
+    print(f'Getting species list for {lat}/{lon}, BirdNET week {week} of 48...', flush=True)
     labels_path = os.path.join(MODEL_PATH, 'labels.txt')
     with open(labels_path, 'r') as lfile:
         labels = [line.strip() for line in lfile]

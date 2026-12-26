@@ -24,7 +24,7 @@ EOF
 )
 
 # Sanitize names for folder matching
-sanitized_names="$(echo "$bird_names" | tr ' ' '_' | tr -d "'" | grep '[[:alnum:]]')"
+sanitized_names="$(echo "$bird_names" | tr ' /' '__' | tr -d "'" | grep '[[:alnum:]]')"
 sanitized_names=$(echo "$sanitized_names" | sed 's/_*$//')
 
 # Count species

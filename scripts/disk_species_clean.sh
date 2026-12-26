@@ -44,8 +44,8 @@ SELECT DISTINCT Com_Name FROM detections;
 EOF
 )
 
-# Sanitize the bird names (remove single quotes and replace spaces with underscores)
-sanitized_names="$(echo "$bird_names" | tr ' ' '_' | tr -d "'" | grep '[[:alnum:]]')"
+# Sanitize the bird names (remove single quotes and replace spaces and "/" with underscores)
+sanitized_names="$(echo "$bird_names" | tr ' /' '__' | tr -d "'" | grep '[[:alnum:]]')"
 # Remove trailing underscores
 sanitized_names=$(echo "$sanitized_names" | sed 's/_*$//')
 # Define how date works

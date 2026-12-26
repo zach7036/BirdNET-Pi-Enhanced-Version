@@ -6,6 +6,7 @@ import librosa
 import numpy as np
 
 from .classes import Detection, ParseFileName
+from .db import get_own_scores
 from .helpers import get_settings, get_language
 from .models import get_model
 
@@ -127,6 +128,16 @@ def filter_humans(predictions):
     return clean_detections
 
 
+def voices_in(raw_detections):
+    """When a voice was heard: the (start, stop) of each moment filter_humans() took out. A voice in
+    the last one may go on to the end of the recording, which nothing listened to."""
+    slots = list(raw_detections.items())
+    voices = [tuple(float(t) for t in slot.split(';')) for slot, entries in slots if entries and entries[0] == ('Human_Human', 0.0)]
+    if voices and voices[-1][0] == float(slots[-1][0].split(';')[0]):
+        voices[-1] = (voices[-1][0], float('inf'))
+    return voices
+
+
 def load_global_model():
     global MODEL
     if MODEL is None:
@@ -156,12 +167,17 @@ def run_analysis(file):
     # Process audio data and get detections
     raw_detections, predicted_species_list = analyzeAudioData(audio_data, conf.getfloat('OVERLAP'), conf.getfloat('LATITUDE'),
                                                               conf.getfloat('LONGITUDE'), file.week)
+    file.voices = voices_in(raw_detections)
+    station_score = conf.getfloat('CONFIDENCE')
+    own_scores = get_own_scores()
     confident_detections = []
     for time_slot, entries in raw_detections.items():
         sci_name, confidence = entries[0]
         log.info('%s-(%s_%s, %s)', time_slot, sci_name, names.get(sci_name, sci_name), confidence)
         for sci_name, confidence in entries:
-            if confidence >= conf.getfloat('CONFIDENCE'):
+            # A bird can have a score of its own, set on its page: higher for one that is often a mistake.
+            cutoff = own_scores.get(sci_name, station_score)
+            if confidence >= cutoff:
                 com_name = names.get(sci_name, sci_name)
                 if sci_name not in include_list and len(include_list) != 0:
                     log.warning("Excluded as INCLUDE_LIST is active but this species is not in it: %s %s", sci_name, com_name)
@@ -177,6 +193,7 @@ def run_analysis(file):
                         sci_name,
                         com_name,
                         confidence,
+                        cutoff,
                     )
                     confident_detections.append(d)
     return confident_detections
