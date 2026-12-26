@@ -57,6 +57,12 @@
     </nav>
   </div>
 </header>
+<aside class="next-app" aria-label="About Wrennie">
+  <div class="wrap">
+    <p><strong>Wrennie is here,</strong> the next version of BirdNET-Pi Enhanced.
+      <a href="https://zach7036.github.io/wrennie/">See what's new</a> <a href="staying.html">Staying on Enhanced</a></p>
+  </div>
+</aside>
 
 <main id="main">
 <div class="wrap">
@@ -67,6 +73,14 @@
     A complete install takes about 30–45 minutes, most of which is unattended. You need three
     things: a Raspberry Pi, a microSD card with 64-bit Raspberry Pi OS, and a USB microphone.
   </p>
+
+  <div class="note">
+    <p>
+      <strong>Starting fresh on a Raspberry Pi 4, 400 or 5 with 2 GB of memory or more?</strong>
+      Take a look at <a href="https://zach7036.github.io/wrennie/install.html">Wrennie</a> first. It is the next version, with
+      BirdNET's newest model. For a Pi 3B+ or a Zero 2 W, you're in the right place.
+    </p>
+  </div>
 
   <h2>What you need</h2>
 
@@ -125,9 +139,9 @@
 
   <h2>Step 3 — Run the installer</h2>
   <p>Connect over SSH from another computer, substituting the username you chose:</p>
-  <pre><code>ssh yourusername@birdnetpi.local</code></pre>
+  <pre tabindex="0"><code>ssh yourusername@birdnetpi.local</code></pre>
   <p>Then run the installer. This is the entire installation:</p>
-  <pre><code>curl -s https://raw.githubusercontent.com/zach7036/BirdNET-Pi-Enhanced-Version/main/newinstaller.sh | bash</code></pre>
+  <pre tabindex="0"><code>curl -s https://raw.githubusercontent.com/zach7036/BirdNET-Pi-Enhanced-Version/main/newinstaller.sh | bash</code></pre>
   <p>
     You can run this as the very first command on a fresh system — the installer takes care of
     any and all necessary updates itself. It writes a log to
@@ -203,7 +217,7 @@
     This removes the software and the BirdNET-Pi directory, <strong>deleting all of your audio
     and database files</strong> in the process. Back up first if you care about your data.
   </p>
-  <pre><code>/usr/local/bin/uninstall.sh &amp;&amp; cd ~ &amp;&amp; rm -drf BirdNET-Pi</code></pre>
+  <pre tabindex="0"><code>/usr/local/bin/uninstall.sh &amp;&amp; cd ~ &amp;&amp; rm -drf BirdNET-Pi</code></pre>
 
   <div class="next-steps">
     <a class="btn btn-primary" href="features.html">What you can do with it</a>
@@ -224,6 +238,8 @@
       <a href="migrate.html">Migrate</a>
       <a href="screenshots.html">Screenshots</a>
       <a href="troubleshooting.html">Troubleshooting</a>
+      <a href="staying.html">Staying on Enhanced</a>
+      <a href="https://zach7036.github.io/wrennie/">Wrennie</a>
       <a href="https://github.com/zach7036/BirdNET-Pi-Enhanced-Version">GitHub</a>
       <a href="https://github.com/zach7036/BirdNET-Pi-Enhanced-Version/discussions">Discussions</a>
     </div>

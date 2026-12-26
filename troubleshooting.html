@@ -74,6 +74,12 @@
     </nav>
   </div>
 </header>
+<aside class="next-app" aria-label="About Wrennie">
+  <div class="wrap">
+    <p><strong>Wrennie is here,</strong> the next version of BirdNET-Pi Enhanced.
+      <a href="https://zach7036.github.io/wrennie/">See what's new</a> <a href="staying.html">Staying on Enhanced</a></p>
+  </div>
+</aside>
 
 <main id="main">
 <div class="wrap">
@@ -117,14 +123,15 @@
   <details>
     <summary>Too many false positives</summary>
     <p>
-      Some misidentification is inherent to acoustic ID, but you have three levers:
+      Some misidentification is inherent to acoustic ID, but you have four levers:
     </p>
     <ul>
+      <li><strong>Raise the score for that one bird.</strong> If the same bird keeps being wrong, open its page under Birds and set <strong>Score it needs</strong> to 0.80 or 0.85. The other birds stay as they are. (Needs v2.9.0 or newer.)</li>
       <li><strong>Review them.</strong> The Review queue surfaces uncertain detections with comparison clips. Marking one as a false positive removes it from species counts, insights, and eBird exports.</li>
       <li><strong>Set your coordinates.</strong> Range filtering suppresses species that don't occur near you, which eliminates a whole class of nonsense results.</li>
       <li><strong>Use the exclude list.</strong> For a species that's persistently wrong at your station, add it under <strong>Settings → Excluded Species List</strong>.</li>
     </ul>
-    <p>Raising the confidence threshold also works, but costs you real detections — try the above first.</p>
+    <p>Raising the confidence threshold for every bird also works, but costs you real detections — try the above first.</p>
   </details>
 
   <details>
@@ -148,7 +155,7 @@
       Windows and some Android versions are common offenders. Use the Pi's IP address instead.
       Find it in your router's device list, or over SSH:
     </p>
-    <pre><code>hostname -I</code></pre>
+    <pre tabindex="0"><code>hostname -I</code></pre>
     <p>Then browse to <code>http://192.168.x.x</code> with that address. Consider giving the Pi a DHCP reservation so it stays put.</p>
   </details>
 
@@ -171,7 +178,7 @@
       what anyone helping you will ask for.
     </p>
     <p>By far the most common cause is a <strong>32-bit OS</strong>. Confirm with:</p>
-    <pre><code>uname -m</code></pre>
+    <pre tabindex="0"><code>uname -m</code></pre>
     <p>
       You want <code>aarch64</code>. If you see <code>armv7l</code>, you're on 32-bit and need to
       reimage with a 64-bit image.
@@ -204,7 +211,7 @@
   <details>
     <summary>My USB microphone isn't detected</summary>
     <p>Over SSH, check that the system can see it:</p>
-    <pre><code>arecord -l</code></pre>
+    <pre tabindex="0"><code>arecord -l</code></pre>
     <p>
       If nothing is listed, it's a hardware or power issue: try a different USB port, avoid
       unpowered hubs, and reboot with the microphone already plugged in. If it <em>is</em> listed
@@ -265,9 +272,9 @@
       the archive somewhere that isn't the Pi. From the command line, assuming your backup medium
       is mounted at <code>/mnt</code>:
     </p>
-    <pre><code>./scripts/backup_data.sh -a backup -f /mnt/birds/backup-2024-07-09.tar</code></pre>
+    <pre tabindex="0"><code>./scripts/backup_data.sh -a backup -f /mnt/birds/backup-2024-07-09.tar</code></pre>
     <p>And to restore:</p>
-    <pre><code>./scripts/backup_data.sh -a restore -f /mnt/birds/backup-2024-07-09.tar</code></pre>
+    <pre tabindex="0"><code>./scripts/backup_data.sh -a restore -f /mnt/birds/backup-2024-07-09.tar</code></pre>
     <p>Large collections take a long time in both directions. Let it finish.</p>
   </details>
 
@@ -304,6 +311,8 @@
       <a href="migrate.html">Migrate</a>
       <a href="screenshots.html">Screenshots</a>
       <a href="troubleshooting.html">Troubleshooting</a>
+      <a href="staying.html">Staying on Enhanced</a>
+      <a href="https://zach7036.github.io/wrennie/">Wrennie</a>
       <a href="https://github.com/zach7036/BirdNET-Pi-Enhanced-Version">GitHub</a>
       <a href="https://github.com/zach7036/BirdNET-Pi-Enhanced-Version/discussions">Discussions</a>
     </div>

@@ -8,7 +8,7 @@
   --slate-900: #14202b;
   --slate-800: #1e2d3a;
   --slate-600: #47606f;
-  --slate-400: #7b909e;
+  --slate-400: #5b7180;
   --ground: #f7f9f9;
   --card: #ffffff;
   --line: #dfe7e9;
@@ -28,7 +28,7 @@
     --slate-900: #e8eef1;
     --slate-800: #d2dde3;
     --slate-600: #9fb2bd;
-    --slate-400: #6f8794;
+    --slate-400: #8aa1ae;
     --ground: #0f171e;
     --card: #17222c;
     --line: #26343f;
@@ -347,3 +347,11 @@ details > *:last-child { margin-bottom: 0; }
   .site-nav { width: 100%; margin-left: 0; padding-bottom: 8px; }
   .btn { width: 100%; text-align: center; }
 }
+
+/* ---------- the line about Wrennie, under the header ---------- */
+
+.next-app { background: color-mix(in srgb, var(--teal) 9%, var(--ground)); border-bottom: 1px solid var(--line); }
+.next-app p { margin: 0; padding: 11px 0; font-size: .95rem; }
+.next-app strong { color: var(--slate-900); }
+.next-app a { margin-left: 14px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 640px) { .next-app a { margin: 0 14px 0 0; } }
