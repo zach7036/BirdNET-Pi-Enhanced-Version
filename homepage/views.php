@@ -18,6 +18,12 @@ if(isset($_GET['view']) && $_GET['view'] == "Species" && (isset($_GET['ajax_spec
   exit;
 }
 
+if(isset($_GET['view']) && in_array($_GET['view'], ['Weekly Report', 'Report', 'Reports'], true) && isset($_GET['ascii'])) {
+  header('Content-Type: text/plain; charset=utf-8');
+  include('scripts/reports.php');
+  exit;
+}
+
 $restore = "cat $home/BirdSongs/restore.log";
 
 $site_name = get_sitename();
