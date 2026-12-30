@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BirdNET-Pi on a Raspberry Pi 3B+ or Zero 2 W</title>
+<meta name="description" content="BirdNET-Pi Enhanced runs on a Raspberry Pi 3B+ and a Zero 2 W. See what works well, what’s slower, how to set it up, and which Pi runs Wrennie.">
+<link rel="canonical" href="https://zach7036.github.io/BirdNET-Pi-Enhanced-Version/older-raspberry-pi.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="BirdNET-Pi Enhanced Version">
+<meta property="og:title" content="BirdNET-Pi on a Raspberry Pi 3B+ or Zero 2 W">
+<meta property="og:description" content="BirdNET-Pi Enhanced runs on a Raspberry Pi 3B+ and a Zero 2 W. See what works well, what’s slower, how to set it up, and which Pi runs Wrennie.">
+<meta property="og:url" content="https://zach7036.github.io/BirdNET-Pi-Enhanced-Version/older-raspberry-pi.html">
+<meta property="og:image" content="https://zach7036.github.io/BirdNET-Pi-Enhanced-Version/assets/img/birdnet-pi-analytics-dashboard.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://zach7036.github.io/BirdNET-Pi-Enhanced-Version/assets/img/birdnet-pi-analytics-dashboard.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="assets/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./">BirdNET-Pi <span>Enhanced</span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="./">Home</a>
+      <a href="install.html">Install</a>
+      <a href="features.html">Features</a>
+      <a href="weather.html">Weather</a>
+      <a href="compare.html">Compare</a>
+      <a href="migrate.html">Migrate</a>
+      <a href="screenshots.html">Screenshots</a>
+      <a href="troubleshooting.html">Help</a>
+    </nav>
+  </div>
+</header>
+<aside class="next-app" aria-label="About Wrennie">
+  <div class="wrap">
+    <p><strong>Wrennie is here,</strong> the next version of BirdNET-Pi Enhanced.</p>
+    <p class="next-go"><a class="meet-btn" href="https://zach7036.github.io/wrennie/">See Wrennie</a> <a href="staying.html">Staying on Enhanced</a></p>
+  </div>
+</aside>
+
+<main id="main">
+<div class="wrap">
+
+  <p class="kicker">Older and smaller boards</p>
+  <h1>BirdNET-Pi on a Raspberry Pi 3B+ or Zero 2 W</h1>
+  <p class="lead">
+    BirdNET-Pi Enhanced identifies birds on both of these boards, day and night. The charts and
+    insights are slower than on a newer Pi.
+  </p>
+
+  <h2>Which app runs on your Pi</h2>
+  <div class="table-scroll" tabindex="0">
+    <table>
+      <thead>
+        <tr><th>Your Raspberry Pi</th><th>BirdNET-Pi Enhanced</th><th>Wrennie</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>4, 400 or 5 with 2 GB of memory or more</td><td class="yes">Yes</td><td class="yes">Yes, and we recommend it</td></tr>
+        <tr><td>4 or 5 with 1 GB</td><td class="yes">Yes</td><td class="no">No, it needs 2 GB</td></tr>
+        <tr><td>3B+</td><td class="yes">Yes, with slower reports</td><td class="no">No, it needs 2 GB</td></tr>
+        <tr><td>Zero 2 W</td><td class="yes">Yes, with slower reports</td><td class="no">No, it needs 2 GB</td></tr>
+        <tr><td>Zero, Zero W or 1</td><td class="no">No, it needs a 64-bit system</td><td class="no">No</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    <a href="https://zach7036.github.io/wrennie/">Wrennie</a> is the next version of BirdNET-Pi Enhanced. It uses a newer
+    BirdNET model that needs more memory than these older boards have.
+  </p>
+
+  <h2>What to expect on a 3B+ or a Zero 2 W</h2>
+  <ul>
+    <li><strong>The same bird identification.</strong> Enhanced uses the same BirdNET model on every Raspberry Pi.</li>
+    <li><strong>Slower charts and insights.</strong> These pages read your whole history, so they take longer as it grows.</li>
+    <li><strong>Updates.</strong> Enhanced still gets fixes and small additions every couple of months.</li>
+  </ul>
+
+  <h2>How to set it up</h2>
+  <ol>
+    <li>In Raspberry Pi Imager, choose <strong>Raspberry Pi OS Lite (64-bit)</strong>. These boards need the Lite version, and a 32-bit system won't work.</li>
+    <li>
+      <strong>On a Zero 2 W, add swap space before you install.</strong> The board has only 512 MB of memory, and swap space
+      lets it use part of the card when memory runs out. The original project's
+      <a href="https://github.com/mcguirepr89/BirdNET-Pi/wiki/RPi0W2-Installation-Guide">Zero 2 W guide</a> explains how. It
+      was written for an older version of Raspberry Pi OS, so some steps may look different.
+    </li>
+    <li>Plug in a USB microphone before you turn the Pi on.</li>
+    <li>Follow the <a href="install.html">installation guide</a>.</li>
+  </ol>
+
+  <h2>If you mainly want the lightest version</h2>
+  <p>
+    <a href="https://github.com/Nachtzuster/BirdNET-Pi">Nachtzuster's version</a> of BirdNET-Pi has fewer charts and
+    reports, so it asks less of a small board. It identifies birds with the same model.
+    <a href="compare.html">Compare the two</a>
+  </p>
+
+  <h2>If you get a newer Pi later</h2>
+  <p>
+    Your history can come with you. Wrennie can bring in your detections, recordings and settings from a
+    backup of BirdNET-Pi Enhanced.
+    <a href="https://zach7036.github.io/wrennie/moving.html#new-pi">How to move to a new Pi</a>
+  </p>
+
+  <div class="next-steps">
+    <a class="btn btn-primary" href="install.html">Install BirdNET-Pi Enhanced</a>
+    <a class="btn btn-ghost" href="troubleshooting.html">Fix a problem</a>
+  </div>
+
+</div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-links">
+      <a href="install.html">Install</a>
+      <a href="features.html">Features</a>
+      <a href="weather.html">Weather</a>
+      <a href="compare.html">Compare</a>
+      <a href="migrate.html">Migrate</a>
+      <a href="screenshots.html">Screenshots</a>
+      <a href="troubleshooting.html">Troubleshooting</a>
+      <a href="staying.html">Staying on Enhanced</a>
+      <a href="older-raspberry-pi.html">Older Raspberry Pis</a>
+      <a href="https://zach7036.github.io/wrennie/">Wrennie</a>
+      <a href="https://github.com/zach7036/BirdNET-Pi-Enhanced-Version">GitHub</a>
+      <a href="https://github.com/zach7036/BirdNET-Pi-Enhanced-Version/discussions">Discussions</a>
+    </div>
+    <p>
+      BirdNET-Pi Enhanced Version by zach7036 — free and open source under CC BY-NC-SA 4.0.
+      Not affiliated with the Cornell Lab of Ornithology.
+    </p>
+  </div>
+</footer>
+</body>
+</html>
