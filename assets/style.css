@@ -120,8 +120,12 @@ h3 {
   margin: 1.9em 0 .45em;
 }
 
-/* Deep links land clear of the sticky header rather than under it */
+/* Deep links land clear of the sticky header rather than under it. Its menu takes more rows on a
+   narrow screen: it is 63px tall, 84px below 840px wide, 133px below 660px and 174px below 365px. */
 h2[id], h3[id] { scroll-margin-top: 86px; }
+@media (max-width: 860px) { h2[id], h3[id] { scroll-margin-top: 107px; } }
+@media (max-width: 700px) { h2[id], h3[id] { scroll-margin-top: 156px; } }
+@media (max-width: 380px) { h2[id], h3[id] { scroll-margin-top: 197px; } }
 
 p { margin: 0 0 1.05em; }
 
