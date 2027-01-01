@@ -30,6 +30,9 @@ if (isset($_GET['diskcounts'])) {
     exit;
 }
 
+/* Changing a list or deleting a bird: only for this page's own buttons */
+if (isset($_GET['toggle']) || isset($_GET['delete'])) own_script_only();
+
 /* ---------- DB open (RO unless deleting) ---------- */
 $flags = isset($_GET['delete']) ? SQLITE3_OPEN_READWRITE : SQLITE3_OPEN_READONLY;
 $db   = new SQLite3(__DIR__ . '/birds.db', $flags);
@@ -269,7 +272,7 @@ $result = db_query_safe($db, $sql, 'species tools species aggregates');
 <script>
 const scriptsBase = 'scripts/';
 const sfThresh = <?php echo json_encode($sf_thresh, JSON_UNESCAPED_UNICODE); ?>;
-const get = (url) => fetch(url, {cache:'no-store'}).then(r => r.text());
+const get = (url) => fetch(url, {cache:'no-store', headers:{'X-Requested-With':'XMLHttpRequest'}}).then(r => r.text());
 
 /* ---------- Probability (thresholds) auto-load ---------- */
 function loadThresholds() {

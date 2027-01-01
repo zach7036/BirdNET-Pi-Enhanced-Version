@@ -134,8 +134,10 @@ and a safe shutdown or sufficient reserve rather than relying on scheduled reboo
 
 The recording and analysis systemd services already restart when their processes crash. That does
 not prove the microphone is still producing new files: a process can remain running while audio is
-stalled. BirdNET-Pi does not currently restart the recorder based on recording freshness, and this
-guide does not add that behavior without a reproducible failure and Pi-level testing.
+stalled. **Settings → Station Doctor** says so when no sound, or only silence, is coming in, but it
+has to be opened to see it. BirdNET-Pi does not currently restart the recorder based on recording
+freshness, and this guide does not add that behavior without a reproducible failure and Pi-level
+testing.
 
 Raspberry Pi OS supports a hardware watchdog, but it is an operating-system setting rather than a
 BirdNET-Pi feature. A bad watchdog configuration can cause a reboot loop. If the deployment needs

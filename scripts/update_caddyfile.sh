@@ -63,5 +63,6 @@ http:// ${BIRDNETPI_URL} {
 EOF
 fi
 
+sudo "$(dirname "$(readlink -f "$0")")/protect_log_page.sh"
 sudo caddy fmt --overwrite /etc/caddy/Caddyfile
 sudo systemctl reload caddy

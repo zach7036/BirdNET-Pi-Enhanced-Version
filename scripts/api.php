@@ -1189,6 +1189,13 @@ if (preg_match('#^/api/v1/system/health$#', $requestUri)) {
     ];
   }
 
+  // A running recording service can still be giving nothing but silence (a microphone that came loose).
+  if ($checks[0]['status'] === 'ok') {
+    require_once(__ROOT__ . '/scripts/sound_check.php');
+    $sound = sound_health_check($config, $home);
+    if ($sound) $checks[] = $sound;
+  }
+
   // Live stream is a feature rather than core capture, so problems are warn-level
   $livestream = api_format_service('livestream.service');
   $icecast = api_format_service('icecast2.service');

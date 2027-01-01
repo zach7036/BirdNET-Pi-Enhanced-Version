@@ -12,17 +12,17 @@ services=$(awk '/service/ && /systemctl/ && !/php/ {print $3}' ${my_dir}/install
 # Create services logs
 for i in "${services[@]}";do
   if [ -L "/etc/systemd/system/multi-user.target.wants/${i}" ];then
-    journalctl -u ${i} -n 100 --no-pager > ${LOG_DIR}/${i}.log
+    journalctl -u ${i} -n 100 --no-pager | sed -E -f ${my_dir}/hide_secrets.sed > ${LOG_DIR}/${i}.log
     cp -L /etc/systemd/system/multi-user.target.wants/${i} ${LOG_DIR}/${i}
   fi
 done
 
-# Create password-removed birdnet.conf
-sed -e '/PWD=/d' ${HOME}/BirdNET-Pi/birdnet.conf > ${LOG_DIR}/birdnet.conf 
+# Create password-removed birdnet.conf (nor any other key, code or camera address)
+sed -E -e '/^(CADDY_PWD|ICE_PWD|HA_TOKEN|FLICKR_API_KEY|BIRDWEATHER_ID|HEARTBEAT_URL|RTSP_STREAM)=/d' ${HOME}/BirdNET-Pi/birdnet.conf > ${LOG_DIR}/birdnet.conf 
 
 # Create password-removed Caddyfile
 if [ -f /etc/caddy/Caddyfile ];then
-  sed -e '/basicauth/,+2d' /etc/caddy/Caddyfile > ${LOG_DIR}/Caddyfile
+  sed -E -e '/basicauth/,+2d' -e '/birdnet_log=/d' /etc/caddy/Caddyfile > ${LOG_DIR}/Caddyfile
 fi  
 
 # Get sound card specs

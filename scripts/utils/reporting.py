@@ -203,6 +203,11 @@ def silence_voices(data, samplerate, voices):
     return data
 
 
+def without(error, secret):
+    """The error's text without a code that only the owner may know: the log can be read by others."""
+    return str(error).replace(secret, '...') if secret else str(error)
+
+
 def bird_weather(file: ParseFileName, detections: [Detection]):
     conf = get_settings()
     if conf['BIRDWEATHER_ID'] == "":
@@ -230,7 +235,7 @@ def bird_weather(file: ParseFileName, detections: [Detection]):
             log.info("Soundscape POST Response Status - %d", response.status_code)
             sdata = response.json()
         except BaseException as e:
-            log.error("Cannot POST soundscape: %s", e)
+            log.error("Cannot POST soundscape: %s", without(e, conf["BIRDWEATHER_ID"]))
             return
         if not sdata.get('success'):
             log.error(sdata.get('message'))
@@ -253,7 +258,7 @@ def bird_weather(file: ParseFileName, detections: [Detection]):
                 response = requests.post(detection_url, json=data, timeout=20)
                 log.info("Detection POST Response Status - %d", response.status_code)
             except BaseException as e:
-                log.error("Cannot POST detection: %s", e)
+                log.error("Cannot POST detection: %s", without(e, conf["BIRDWEATHER_ID"]))
 
 
 def heartbeat():
@@ -263,4 +268,5 @@ def heartbeat():
             result = requests.get(url=conf['HEARTBEAT_URL'], timeout=10)
             log.info('Heartbeat: %s', result.text)
         except BaseException as e:
-            log.error('Error during heartbeat: %s', e)
+            # (its text has the address in it, which is a key of its own)
+            log.error('Error during heartbeat: %s', type(e).__name__)

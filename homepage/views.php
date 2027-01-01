@@ -18,6 +18,14 @@ if(isset($_GET['view']) && $_GET['view'] == "Species" && (isset($_GET['ajax_spec
   exit;
 }
 
+// The weekly notification (scripts/weekly_report.sh) asks for the report as plain text: it gets that
+// alone, not the page around it.
+if(isset($_GET['view']) && in_array($_GET['view'], ['Weekly Report', 'Report', 'Reports'], true) && isset($_GET['ascii'])) {
+  header('Content-Type: text/plain; charset=utf-8');
+  include('scripts/reports.php');
+  exit;
+}
+
 $restore = "cat $home/BirdSongs/restore.log";
 // What a button on System Controls, Services or Station Doctor asks the station to do. (Settings pages
 // send a "submit" of their own, with their view.)
@@ -512,6 +520,16 @@ function update_species_list($filename, $species, $add) {
     }
 }
 
+/* The lists of birds to include, exclude or always allow: changed only by the buttons on their own page. */
+function change_species_list($filename) {
+  $sent = settings_sent();
+  if (is_array($sent['species'] ?? null) && (isset($sent['add']) || isset($sent['del']))) {
+    update_species_list($filename, $sent['species'], isset($sent['add']));
+  } elseif (!$sent && (isset($_GET['species']) || $_SERVER['REQUEST_METHOD'] === 'POST')) {
+    echo settings_not_saved_notice();
+  }
+}
+
 if(isset($_GET['view'])){
   if($_GET['view'] == "System Info"){
     ensure_authenticated();
@@ -604,25 +622,19 @@ if(isset($_GET['view'])){
   if($_GET['view'] == "Advanced"){include('scripts/advanced.php');}
   if($_GET['view'] == "Included"){
     ensure_authenticated();
-    if(isset($_GET['species']) && (isset($_GET['add']) or isset($_GET['del']))){
-        update_species_list("./scripts/include_species_list.txt", $_GET['species'], isset($_GET['add']));
-    }
+    change_species_list("./scripts/include_species_list.txt");
     $species_list="include";
     include('./scripts/species_list.php');
   }
   if($_GET['view'] == "Excluded"){
     ensure_authenticated();
-    if(isset($_GET['species']) && (isset($_GET['add']) or isset($_GET['del']))){
-        update_species_list("./scripts/exclude_species_list.txt", $_GET['species'], isset($_GET['add']));
-    }
+    change_species_list("./scripts/exclude_species_list.txt");
     $species_list="exclude";
     include('./scripts/species_list.php');
   }
   if($_GET['view'] == "Whitelisted"){
     ensure_authenticated();
-    if(isset($_GET['species']) && (isset($_GET['add']) or isset($_GET['del']))){
-        update_species_list("./scripts/whitelist_species_list.txt", $_GET['species'], isset($_GET['add']));
-    }
+    change_species_list("./scripts/whitelist_species_list.txt");
     $species_list="whitelist";
     include('./scripts/species_list.php');
   }

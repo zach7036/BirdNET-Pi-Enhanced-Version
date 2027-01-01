@@ -1,4 +1,6 @@
 #!/bin/bash
+# People hand this report on to get help: no camera password, code or password hash in it
+exec > >(sed -u -E -f "$(dirname "$(readlink -f "$0")")/hide_secrets.sed") 2>&1
 
 # 1. Service status
 services=("caddy" "birdnet_analysis" "birdnet_log" "birdnet_recording" "birdnet_stats" "chart_viewer" "extraction" "web_terminal" "spectrogram_viewer" "livestream")

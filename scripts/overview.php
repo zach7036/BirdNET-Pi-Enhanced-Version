@@ -105,6 +105,7 @@ if(isset($_GET['clearcache'])) {
 
 if(isset($_GET['blacklistimage'])) {
   ensure_authenticated('You must be authenticated.');
+  own_script_only();
   $imageid = $_GET['blacklistimage'];
   $file_handle = fopen($home."/BirdNET-Pi/scripts/blacklisted_images.txt", 'a+');
   fwrite($file_handle, $imageid . "\n");
@@ -567,6 +568,7 @@ if (get_included_files()[0] === __FILE__) {
       }
     }
     xhttp.open("GET", "overview.php?blacklistimage="+result, true);
+    xhttp.setRequestHeader("X-Requested-With", "XMLHttpRequest");
     xhttp.send();
 
   }

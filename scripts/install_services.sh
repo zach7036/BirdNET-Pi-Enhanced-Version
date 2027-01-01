@@ -218,6 +218,7 @@ http:// ${BIRDNETPI_URL} {
 EOF
   fi
 
+  $my_dir/scripts/protect_log_page.sh
   systemctl enable caddy
   usermod -aG $USER caddy
   usermod -aG video caddy

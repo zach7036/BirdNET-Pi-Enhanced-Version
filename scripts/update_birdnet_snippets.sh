@@ -174,12 +174,6 @@ if ! which inotifywait &>/dev/null;then
   apt-get -y install inotify-tools
 fi
 
-# New installs of Enhanced up to v2.8.4 came without it, and couldn't save a note
-if ! dpkg -s php-mbstring &>/dev/null; then
-  ensure_apt_updated
-  apt-get -y install php-mbstring
-fi
-
 apprise_version=$($HOME/BirdNET-Pi/birdnet/bin/python3 -c "import apprise; print(apprise.__version__)")
 [[ $apprise_version != "1.9.5" ]] && sudo_with_user $HOME/BirdNET-Pi/birdnet/bin/pip3 install apprise==1.9.5
 version=$($HOME/BirdNET-Pi/birdnet/bin/python3 -c "import streamlit; print(streamlit.__version__)")
@@ -296,6 +290,11 @@ fi
 set +x
 AUTH=$(grep basicauth /etc/caddy/Caddyfile)
 [ -n "${CADDY_PWD}" ] && [ -z "${AUTH}" ] && sudo /usr/local/bin/update_caddyfile.sh > /dev/null 2>&1
+# The Log page was open to anyone until v2.9.1, also where the station has a password
+if [ -n "${CADDY_PWD}" ] && grep -qE '^[[:space:]]*reverse_proxy /log[*] ' /etc/caddy/Caddyfile; then
+  cp /etc/caddy/Caddyfile{,.original}
+  "$HOME/BirdNET-Pi/scripts/protect_log_page.sh" && systemctl reload caddy
+fi
 set -x
 
 if [ -L $HOME/BirdNET-Pi/model/labels_flickr.txt ]; then
@@ -437,3 +436,13 @@ EOF
 
 systemctl daemon-reload
 restart_services.sh
+
+# New installs of Enhanced up to v2.8.4 came without this part of PHP. Installing it restarts PHP, and
+# an update started with the Update button runs inside PHP: it would stop itself halfway. So this comes
+# after everything else, on its own, once the page has had the time to show how the update went.
+# (An earlier update may have stopped with it half installed: that is finished first.)
+if [[ $(dpkg-query -W -f='${db:Status-Status}' php-mbstring 2>/dev/null) != "installed" ]]; then
+  systemd-run --quiet --collect --unit=birdnet_php_mbstring --on-active=60 /bin/bash -c \
+    'export DEBIAN_FRONTEND=noninteractive; dpkg --configure -a; apt-get update; apt-get -y -o DPkg::Lock::Timeout=600 install php-mbstring' \
+    || echo "A missing part of PHP (php-mbstring) could not be installed now. The next update tries again."
+fi

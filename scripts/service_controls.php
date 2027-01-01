@@ -103,7 +103,9 @@ function confirmServiceReboot(event, action) {
     <button type="submit" name="submit" value="sudo systemctl disable --now spectrogram_viewer.service">Disable</button>
     <button type="submit" name="submit" value="sudo systemctl enable --now spectrogram_viewer.service">Enable</button>
   </div>
-  <h3>Ram drive (!experimental!) <?php echo service_status(get_service_mount_name());?></h3>
+  <h3>RAM drive (experimental) <?php echo service_status(get_service_mount_name());?></h3>
+  <p class="service-note">Keeps the short, temporary sound recordings in the Pi's memory instead of on the SD card. This helps the card last longer, because about 16 GB less is written to it each day with the default settings.</p>
+  <p class="service-note">Your detections and saved recordings stay on the SD card. If the Pi loses power or restarts, any sound that hasn't been checked for birds yet is lost. It also uses some of the Pi's memory, so leave it off on a Pi with 1 GB or less.</p>
   <div role="group" class="btn-group-center">
     <button type="submit" name="submit" <?php do_service_mount("disable");?> onclick="return confirmServiceReboot(event, 'Disable')">Disable</button>
     <button type="submit" name="submit" <?php do_service_mount("enable");?> onclick="return confirmServiceReboot(event, 'Enable')">Enable</button>

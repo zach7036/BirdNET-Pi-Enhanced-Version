@@ -222,6 +222,78 @@ function from_own_page() {
     && strtolower($from['host'] . (isset($from['port']) ? ':' . $from['port'] : '')) === $here;
 }
 
+/* What a settings page's form sent, when it was sent from one of the station's own pages: HTML-encoded,
+   as views.php encodes all it takes in. Nothing at all from anywhere else, a link above all. */
+function settings_sent() {
+  if (!from_own_page()) return [];
+  return filter_input_array(INPUT_POST, FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: [];
+}
+
+/* A camera's address (or several, with commas). settings_sent() writes & as &amp;, and up to v2.9.0 it was
+   saved like that, so the camera was asked for something else than its owner typed. And conf_set() leaves out
+   these four signs: in the settings file they are written as an address may write them, which means the same
+   to the camera. */
+const CAMERA_ADDRESS_SIGNS = ['$' => '%24', '"' => '%22', '`' => '%60', '\\' => '%5C'];
+
+/* As it was typed, from what was sent or from what is saved */
+function camera_address($value) {
+  return strtr(html_entity_decode((string)$value, ENT_QUOTES, 'UTF-8'), array_flip(CAMERA_ADDRESS_SIGNS));
+}
+
+/* As it is saved */
+function camera_address_saved($value) {
+  return strtr(camera_address($value), CAMERA_ADDRESS_SIGNS);
+}
+
+/* Stops a request that changes something unless a script of the station's own pages sent it: another
+   site can make a browser open an address here, but can't add this header to it. */
+function own_script_only() {
+  if (strcasecmp($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '', 'XMLHttpRequest') === 0) return;
+  http_response_code(403);
+  header('Content-Type: text/plain; charset=utf-8');
+  die('Error: this can only be done from the station\'s own pages.');
+}
+
+/* Said where a settings page was asked to save and nothing was: by a link, by another site, or by a
+   page left open since before v2.9.1. */
+function settings_not_saved_notice() {
+  return '<div class="ui-message ui-message-error" role="alert" style="max-width:960px;margin:0 auto 14px;">'
+    . '<strong>Nothing was saved.</strong> <span>Settings can only be changed with the button on this page. If you just '
+    . 'pressed it, this page was open for a long time or from before an update: make your change again here.</span></div>';
+}
+
+/* The settings that are numbers. */
+const CONF_NUMBERS = ['LATITUDE', 'LONGITUDE', 'OVERLAP', 'CONFIDENCE', 'SENSITIVITY', 'SF_THRESH', 'PRIVACY_THRESHOLD',
+  'CHANNELS', 'RECORDING_LENGTH', 'EXTRACTION_LENGTH', 'PURGE_THRESHOLD', 'MAX_FILES_SPECIES', 'RARE_SPECIES_THRESHOLD',
+  'FREQSHIFT_HI', 'FREQSHIFT_LO', 'FREQSHIFT_PITCH', 'FREQSHIFT_RECONNECT_DELAY', 'RTSP_STREAM_TO_LIVESTREAM',
+  'APPRISE_MINIMUM_SECONDS_BETWEEN_NOTIFICATIONS_PER_SPECIES'];
+
+/* birdnet.conf's text with one setting changed. The station's scripts read that file as shell commands,
+   some of them as root, so a value may never hold anything the shell would act on:
+   - a number is a number, or the setting stays as it was;
+   - anything but plain letters, digits and _ . , : / @ % + - goes in double quotes;
+   - inside those, only `, \, " and $ still mean something: they are left out. A $ before a letter
+     stays, since the title of an alert is written with $comname and the like.
+   $add puts the setting at the end when the file doesn't have it yet. */
+function conf_set($contents, $name, $value, $quoted = false, $add = false) {
+  if (!is_scalar($value)) return $contents;
+  $value = trim(preg_replace('/[\x00-\x1f\x7f]/', '', (string)$value));
+  if (in_array($name, CONF_NUMBERS, true) && $value !== '' && !is_numeric($value)) return $contents;
+  if ($quoted || !preg_match('~^[A-Za-z0-9_.,:/@%+-]*$~D', $value)) {
+    $value = '"' . preg_replace('/["`\\\\]|\$(?![A-Za-z])/', '', $value) . '"';
+  }
+  $line = $name . '=' . $value;
+  $changed = preg_replace_callback('/^[ \t]*' . preg_quote($name, '/') . '=.*$/m', function () use ($line) { return $line; }, $contents, -1, $found);
+  if ($changed === null) return $contents;
+  return $found === 0 && $add ? rtrim($contents) . "\n" . $line . "\n" : $changed;
+}
+
+/* Writes birdnet.conf. Never an empty one: that would leave the station with no settings at all. */
+function conf_save($contents) {
+  if (!is_string($contents) || trim($contents) === '') return false;
+  return file_put_contents('/etc/birdnet/birdnet.conf', $contents, LOCK_EX) !== false;
+}
+
 /* A text's length in letters, also where PHP came without mbstring (new installs before v2.9.0). */
 function text_length($text) {
   if (function_exists('mb_strlen')) return mb_strlen($text, 'UTF-8');
@@ -245,6 +317,8 @@ function is_protected_view($view) {
     'System Controls',
     'Wrennie'
   ];
+  // The log can be read without a sign-in only where the station has no password
+  if ($view === 'View Log') return (get_config()['CADDY_PWD'] ?? '') !== '';
   return in_array($view, $protected_views);
 }
 

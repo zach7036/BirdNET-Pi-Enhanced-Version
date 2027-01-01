@@ -142,6 +142,7 @@ var uploader = new plupload.Uploader({
     browse_button : 'pickfile', // you can pass an id...
     container: document.getElementById('container'), // ... or DOM Element itself
     url : 'scripts/restore.php',
+    headers : {'X-Requested-With' : 'XMLHttpRequest'},
     chunk_size: '2mb',
     multi_selection: false,
 

@@ -9,7 +9,12 @@ $user = get_user();
 
 ensure_authenticated();
 
-if (isset($_GET['run_species_count'])) {
+// What this page's own form sent, or one of the two controls on the Live page, which change a setting each
+$sent = settings_sent();
+$whole_form = ($sent['submit'] ?? '') === 'advanced';
+$settings_saved = false;
+
+if (isset($sent['run_species_count'])) {
    echo "<script>";
    $output = shell_exec("sudo -u $user ".$home."/BirdNET-Pi/scripts/disk_species_count.sh 2>&1");
    $escaped_output = htmlspecialchars($output, ENT_QUOTES | ENT_SUBSTITUTE);
@@ -17,257 +22,258 @@ if (isset($_GET['run_species_count'])) {
    echo "</script>";
  }
 
-if(isset($_GET['submit'])) {
+if($whole_form || ($sent['submit'] ?? '') === 'live') {
   $contents = file_get_contents('/etc/birdnet/birdnet.conf');
   $restart_livestream = false;
   $update_caddyfile = false;
 
-  if(isset($_GET["caddy_pwd"])) {
-    $caddy_pwd = $_GET["caddy_pwd"];
-    if(strcmp($caddy_pwd,$config['CADDY_PWD']) !== 0) {
-      $contents = preg_replace("/CADDY_PWD=.*/", "CADDY_PWD=\"$caddy_pwd\"", $contents);
+  if(isset($sent["caddy_pwd"])) {
+    $caddy_pwd = $sent["caddy_pwd"];
+    // Letters and digits only, as the form asks for: Caddy and the pages must read the same password
+    if(preg_match('/^[A-Za-z0-9]*$/D', $caddy_pwd) && strcmp($caddy_pwd,$config['CADDY_PWD']) !== 0) {
+      $contents = conf_set($contents, 'CADDY_PWD', $caddy_pwd, true);
       $update_caddyfile = true;
     }
   }
 
-  if(isset($_GET["ice_pwd"])) {
-    $ice_pwd = $_GET["ice_pwd"];
+  if(isset($sent["ice_pwd"])) {
+    $ice_pwd = $sent["ice_pwd"];
     if(strcmp($ice_pwd,$config['ICE_PWD']) !== 0) {
-      $contents = preg_replace("/ICE_PWD=.*/", "ICE_PWD=$ice_pwd", $contents);
+      $contents = conf_set($contents, 'ICE_PWD', $ice_pwd);
       $restart_livestream = true;
     }
   }
 
-  if(isset($_GET["birdnetpi_url"])) {
-    $birdnetpi_url = $_GET["birdnetpi_url"];
+  if(isset($sent["birdnetpi_url"])) {
+    $birdnetpi_url = $sent["birdnetpi_url"];
     // remove trailing slash to prevent conf from becoming broken
     $birdnetpi_url = rtrim($birdnetpi_url, '/');
     if(strcmp($birdnetpi_url,$config['BIRDNETPI_URL']) !== 0) {
-      $contents = preg_replace("/BIRDNETPI_URL=.*/", "BIRDNETPI_URL=$birdnetpi_url", $contents);
+      $contents = conf_set($contents, 'BIRDNETPI_URL', $birdnetpi_url);
       $update_caddyfile = true;
     }
   }
 
-  if(isset($_GET["rtsp_stream"])) {
-    $rtsp_stream = str_replace("\r\n", ",", $_GET["rtsp_stream"]);
+  if(isset($sent["rtsp_stream"])) {
+    $rtsp_stream = str_replace("\r\n", ",", camera_address_saved($sent["rtsp_stream"]));
     if(strcmp($rtsp_stream,$config['RTSP_STREAM']) !== 0) {
-      $contents = preg_replace("/RTSP_STREAM=.*/", "RTSP_STREAM=\"$rtsp_stream\"", $contents);
+      $contents = conf_set($contents, 'RTSP_STREAM', $rtsp_stream, true);
       $restart_livestream = True;
     }
   }
 
-  if (isset($_GET["rtsp_stream_to_livestream"])) {
-    $rtsp_stream_selected = trim($_GET["rtsp_stream_to_livestream"]);
+  if (isset($sent["rtsp_stream_to_livestream"])) {
+    $rtsp_stream_selected = trim($sent["rtsp_stream_to_livestream"]);
 
     //Setting exists already, see if the value changed
     if (strcmp($rtsp_stream_selected, $config['RTSP_STREAM_TO_LIVESTREAM']) !== 0) {
-      $contents = preg_replace("/RTSP_STREAM_TO_LIVESTREAM=.*/", "RTSP_STREAM_TO_LIVESTREAM=\"$rtsp_stream_selected\"", $contents);
+      $contents = conf_set($contents, 'RTSP_STREAM_TO_LIVESTREAM', $rtsp_stream_selected, true, true);
       $restart_livestream = True;
     }
   }
 
-  if (isset($_GET["activate_freqshift_in_livestream"])) {
-    $activate_freqshift_in_livestream = trim($_GET["activate_freqshift_in_livestream"]);
+  if (isset($sent["activate_freqshift_in_livestream"])) {
+    $activate_freqshift_in_livestream = trim($sent["activate_freqshift_in_livestream"]);
 
-    //Setting exists already, see if the value changed
-    if (strcmp($activate_freqshift_in_livestream, $config['ACTIVATE_FREQSHIFT_IN_LIVESTREAM']) !== 0) {
-      $contents = preg_replace("/ACTIVATE_FREQSHIFT_IN_LIVESTREAM=.*/", "ACTIVATE_FREQSHIFT_IN_LIVESTREAM=\"$activate_freqshift_in_livestream\"", $contents);
+    //See if the value changed. (No installer ever wrote this setting, so it is added the first time.)
+    if (strcmp($activate_freqshift_in_livestream, $config['ACTIVATE_FREQSHIFT_IN_LIVESTREAM'] ?? '') !== 0) {
+      $contents = conf_set($contents, 'ACTIVATE_FREQSHIFT_IN_LIVESTREAM', $activate_freqshift_in_livestream === 'true' ? 'true' : 'false', true, true);
       $restart_livestream = True;
     }
   }
   
-  if(isset($_GET["overlap"])) {
-    $overlap = $_GET["overlap"];
+  if(isset($sent["overlap"])) {
+    $overlap = $sent["overlap"];
     if(strcmp($overlap,$config['OVERLAP']) !== 0) {
-      $contents = preg_replace("/OVERLAP=.*/", "OVERLAP=$overlap", $contents);
+      $contents = conf_set($contents, 'OVERLAP', $overlap);
     }
   }
 
-  if(isset($_GET["confidence"])) {
-    $confidence = $_GET["confidence"];
+  if(isset($sent["confidence"])) {
+    $confidence = $sent["confidence"];
     if(strcmp($confidence,$config['CONFIDENCE']) !== 0) {
-      $contents = preg_replace("/CONFIDENCE=.*/", "CONFIDENCE=$confidence", $contents);
+      $contents = conf_set($contents, 'CONFIDENCE', $confidence);
     }
   }
 
-  if(isset($_GET["sensitivity"])) {
-    $sensitivity = $_GET["sensitivity"];
+  if(isset($sent["sensitivity"])) {
+    $sensitivity = $sent["sensitivity"];
     if(strcmp($sensitivity,$config['SENSITIVITY']) !== 0) {
-      $contents = preg_replace("/SENSITIVITY=.*/", "SENSITIVITY=$sensitivity", $contents);
+      $contents = conf_set($contents, 'SENSITIVITY', $sensitivity);
     }
   }
 
-  if(isset($_GET["freqshift_hi"]) && is_numeric($_GET['freqshift_hi'])) {
-    $freqshift_hi = $_GET["freqshift_hi"];
+  if(isset($sent["freqshift_hi"]) && is_numeric($sent['freqshift_hi'])) {
+    $freqshift_hi = $sent["freqshift_hi"];
     if(strcmp($freqshift_hi,$config['FREQSHIFT_HI']) !== 0) {
-      $contents = preg_replace("/FREQSHIFT_HI=.*/", "FREQSHIFT_HI=$freqshift_hi", $contents);
+      $contents = conf_set($contents, 'FREQSHIFT_HI', $freqshift_hi);
     }
   }
 
-  if(isset($_GET["freqshift_lo"]) && is_numeric($_GET['freqshift_lo'])) {
-    $freqshift_lo = $_GET["freqshift_lo"];
+  if(isset($sent["freqshift_lo"]) && is_numeric($sent['freqshift_lo'])) {
+    $freqshift_lo = $sent["freqshift_lo"];
     if(strcmp($freqshift_lo,$config['FREQSHIFT_LO']) !== 0) {
-      $contents = preg_replace("/FREQSHIFT_LO=.*/", "FREQSHIFT_LO=$freqshift_lo", $contents);
+      $contents = conf_set($contents, 'FREQSHIFT_LO', $freqshift_lo);
     }
   }
 
-  if(isset($_GET["freqshift_pitch"]) && is_numeric($_GET['freqshift_pitch'])) {
-    $freqshift_pitch = $_GET["freqshift_pitch"];
+  if(isset($sent["freqshift_pitch"]) && is_numeric($sent['freqshift_pitch'])) {
+    $freqshift_pitch = $sent["freqshift_pitch"];
     if(strcmp($freqshift_pitch,$config['FREQSHIFT_PITCH']) !== 0) {
-      $contents = preg_replace("/FREQSHIFT_PITCH=.*/", "FREQSHIFT_PITCH=$freqshift_pitch", $contents);
+      $contents = conf_set($contents, 'FREQSHIFT_PITCH', $freqshift_pitch);
     }
   }
 
-  if(isset($_GET["freqshift_tool"])) {
-    $freqshift_tool = $_GET["freqshift_tool"];
+  if(isset($sent["freqshift_tool"])) {
+    $freqshift_tool = $sent["freqshift_tool"];
     if(strcmp($freqshift_tool,$config['FREQSHIFT_TOOL']) !== 0) {
-      $contents = preg_replace("/FREQSHIFT_TOOL=.*/", "FREQSHIFT_TOOL=$freqshift_tool", $contents);
+      $contents = conf_set($contents, 'FREQSHIFT_TOOL', $freqshift_tool);
     }
   }
 
-  if(isset($_GET["freqshift_reconnect_delay"]) && is_numeric($_GET['freqshift_reconnect_delay'])) {
-    $freqshift_reconnect_delay = $_GET["freqshift_reconnect_delay"];
+  if(isset($sent["freqshift_reconnect_delay"]) && is_numeric($sent['freqshift_reconnect_delay'])) {
+    $freqshift_reconnect_delay = $sent["freqshift_reconnect_delay"];
     if(strcmp($freqshift_reconnect_delay,$config['FREQSHIFT_RECONNECT_DELAY']) !== 0) {
-      $contents = preg_replace("/FREQSHIFT_RECONNECT_DELAY=.*/", "FREQSHIFT_RECONNECT_DELAY=$freqshift_reconnect_delay", $contents);
+      $contents = conf_set($contents, 'FREQSHIFT_RECONNECT_DELAY', $freqshift_reconnect_delay);
     }
   }
 
-  if(isset($_GET["full_disk"])) {
-    $full_disk = $_GET["full_disk"];
+  if(isset($sent["full_disk"])) {
+    $full_disk = $sent["full_disk"];
     if(strcmp($full_disk,$config['FULL_DISK']) !== 0) {
-      $contents = preg_replace("/FULL_DISK=.*/", "FULL_DISK=$full_disk", $contents);
+      $contents = conf_set($contents, 'FULL_DISK', $full_disk);
     }
   }
 
-  if (isset($_GET["purge_threshold"])) {
-    $purge_threshold = $_GET["purge_threshold"];
+  if (isset($sent["purge_threshold"])) {
+    $purge_threshold = $sent["purge_threshold"];
     if (strcmp($purge_threshold, $config['PURGE_THRESHOLD']) !== 0) {
-        $contents = preg_replace("/PURGE_THRESHOLD=.*/", "PURGE_THRESHOLD=$purge_threshold", $contents);
+        $contents = conf_set($contents, 'PURGE_THRESHOLD', $purge_threshold);
     }
 }
 
-if (isset($_GET["max_files_species"])) {
-    $max_files_species = $_GET["max_files_species"];
+if (isset($sent["max_files_species"])) {
+    $max_files_species = $sent["max_files_species"];
     if (strcmp($max_files_species, $config['MAX_FILES_SPECIES']) !== 0) {
-        $contents = preg_replace("/MAX_FILES_SPECIES=.*/", "MAX_FILES_SPECIES=$max_files_species", $contents);
+        $contents = conf_set($contents, 'MAX_FILES_SPECIES', $max_files_species);
     }
 }
 	
-  if(isset($_GET["privacy_threshold"])) {
-    $privacy_threshold = $_GET["privacy_threshold"];
+  if(isset($sent["privacy_threshold"])) {
+    $privacy_threshold = $sent["privacy_threshold"];
     if(strcmp($privacy_threshold,$config['PRIVACY_THRESHOLD']) !== 0) {
-      $contents = preg_replace("/PRIVACY_THRESHOLD=.*/", "PRIVACY_THRESHOLD=$privacy_threshold", $contents);
+      $contents = conf_set($contents, 'PRIVACY_THRESHOLD', $privacy_threshold);
     }
   }
 
-  if(isset($_GET["rec_card"])) {
-    $rec_card = $_GET["rec_card"];
+  if(isset($sent["rec_card"])) {
+    $rec_card = $sent["rec_card"];
     if(strcmp($rec_card,$config['REC_CARD']) !== 0) {
-      $contents = preg_replace("/REC_CARD=.*/", "REC_CARD=\"$rec_card\"", $contents);
+      $contents = conf_set($contents, 'REC_CARD', $rec_card, true);
     }
   }
 
-  if(isset($_GET["channels"])) {
-    $channels = $_GET["channels"];
+  if(isset($sent["channels"])) {
+    $channels = $sent["channels"];
     if(strcmp($channels,$config['CHANNELS']) !== 0) {
-      $contents = preg_replace("/CHANNELS=.*/", "CHANNELS=$channels", $contents);
+      $contents = conf_set($contents, 'CHANNELS', $channels);
     }
   }
 
-  if(isset($_GET["recording_length"])) {
-    $recording_length = $_GET["recording_length"];
+  if(isset($sent["recording_length"])) {
+    $recording_length = $sent["recording_length"];
     if(strcmp($recording_length,$config['RECORDING_LENGTH']) !== 0) {
-      $contents = preg_replace("/RECORDING_LENGTH=.*/", "RECORDING_LENGTH=$recording_length", $contents);
+      $contents = conf_set($contents, 'RECORDING_LENGTH', $recording_length);
     }
   }
 
-  if(isset($_GET["extraction_length"])) {
-    $extraction_length = $_GET["extraction_length"];
+  if(isset($sent["extraction_length"])) {
+    $extraction_length = $sent["extraction_length"];
     if(strcmp($extraction_length,$config['EXTRACTION_LENGTH']) !== 0) {
-      $contents = preg_replace("/EXTRACTION_LENGTH=.*/", "EXTRACTION_LENGTH=$extraction_length", $contents);
+      $contents = conf_set($contents, 'EXTRACTION_LENGTH', $extraction_length);
     }
   }
 
-  if(isset($_GET["audiofmt"])) {
-    $audiofmt = $_GET["audiofmt"];
+  if(isset($sent["audiofmt"])) {
+    $audiofmt = $sent["audiofmt"];
     if(strcmp($audiofmt,$config['AUDIOFMT']) !== 0) {
-      $contents = preg_replace("/AUDIOFMT=.*/", "AUDIOFMT=$audiofmt", $contents);
+      $contents = conf_set($contents, 'AUDIOFMT', $audiofmt);
     }
   }
-  if(isset($_GET["silence_update_indicator"])) {
+  // A box that isn't ticked isn't sent, so a missing one means "off", but only when the whole form was sent
+  if(isset($sent["silence_update_indicator"])) {
     $silence_update_indicator = 1;
     if(strcmp($silence_update_indicator,$config['SILENCE_UPDATE_INDICATOR']) !== 0) {
-      $contents = preg_replace("/SILENCE_UPDATE_INDICATOR=.*/", "SILENCE_UPDATE_INDICATOR=$silence_update_indicator", $contents);
+      $contents = conf_set($contents, 'SILENCE_UPDATE_INDICATOR', $silence_update_indicator);
     }
-  } else {
-    $contents = preg_replace("/SILENCE_UPDATE_INDICATOR=.*/", "SILENCE_UPDATE_INDICATOR=0", $contents);
+  } elseif ($whole_form) {
+    $contents = conf_set($contents, 'SILENCE_UPDATE_INDICATOR', 0);
   }
 
-  if(isset($_GET["automatic_update"])) {
+  if(isset($sent["automatic_update"])) {
     $automatic_update = 1;
     if(strcmp($automatic_update,$config['AUTOMATIC_UPDATE']) !== 0) {
-      $contents = preg_replace("/AUTOMATIC_UPDATE=.*/", "AUTOMATIC_UPDATE=$automatic_update", $contents);
+      $contents = conf_set($contents, 'AUTOMATIC_UPDATE', $automatic_update);
     }
-  } else {
-    $contents = preg_replace("/AUTOMATIC_UPDATE=.*/", "AUTOMATIC_UPDATE=0", $contents);
+  } elseif ($whole_form) {
+    $contents = conf_set($contents, 'AUTOMATIC_UPDATE', 0);
   }
 
-  if(isset($_GET["raw_spectrogram"])) {
+  if(isset($sent["raw_spectrogram"])) {
     $raw_spectrogram = 1;
     if(strcmp($raw_spectrogram,$config['RAW_SPECTROGRAM']) !== 0) {
-      $contents = preg_replace("/RAW_SPECTROGRAM=.*/", "RAW_SPECTROGRAM=$raw_spectrogram", $contents);
+      $contents = conf_set($contents, 'RAW_SPECTROGRAM', $raw_spectrogram);
     }
-  } else {
-    $contents = preg_replace("/RAW_SPECTROGRAM=.*/", "RAW_SPECTROGRAM=0", $contents);
+  } elseif ($whole_form) {
+    $contents = conf_set($contents, 'RAW_SPECTROGRAM', 0);
   }
 
-  if(isset($_GET["rare_species_threshold"])) {
-    $rare_species_threshold = $_GET["rare_species_threshold"];
+  if(isset($sent["rare_species_threshold"])) {
+    $rare_species_threshold = $sent["rare_species_threshold"];
     if(strcmp($rare_species_threshold, $config['RARE_SPECIES_THRESHOLD']) !== 0) {
-        $contents = preg_replace("/RARE_SPECIES_THRESHOLD=.*/", "RARE_SPECIES_THRESHOLD=$rare_species_threshold", $contents);
+        $contents = conf_set($contents, 'RARE_SPECIES_THRESHOLD', $rare_species_threshold);
     }
-  } else {
-      $contents = preg_replace("/RARE_SPECIES_THRESHOLD=.*/", "RARE_SPECIES_THRESHOLD=30", $contents);
+  } elseif ($whole_form) {
+      $contents = conf_set($contents, 'RARE_SPECIES_THRESHOLD', 30);
   }
 
-  if(isset($_GET["custom_image"])) {
-    $custom_image = $_GET["custom_image"];
+  if(isset($sent["custom_image"])) {
+    $custom_image = $sent["custom_image"];
     if(strcmp($custom_image,$config['CUSTOM_IMAGE']) !== 0) {
-      $contents = preg_replace("/CUSTOM_IMAGE=.*/", "CUSTOM_IMAGE=$custom_image", $contents);
+      $contents = conf_set($contents, 'CUSTOM_IMAGE', $custom_image);
     }
   }
 
-  if(isset($_GET["custom_image_label"])) {
-    $custom_image_label = $_GET["custom_image_label"];
+  if(isset($sent["custom_image_label"])) {
+    $custom_image_label = $sent["custom_image_label"];
     if(strcmp($custom_image_label,$config['CUSTOM_IMAGE_TITLE']) !== 0) {
-      $contents = preg_replace("/CUSTOM_IMAGE_TITLE=.*/", "CUSTOM_IMAGE_TITLE=\"$custom_image_label\"", $contents);
+      $contents = conf_set($contents, 'CUSTOM_IMAGE_TITLE', $custom_image_label, true);
     }
   }
 
-  if (isset($_GET["LogLevel_BirdnetRecordingService"])) {
-    $birdnet_recording_service_log_level = trim($_GET["LogLevel_BirdnetRecordingService"]);
+  if (isset($sent["LogLevel_BirdnetRecordingService"])) {
+    $birdnet_recording_service_log_level = trim($sent["LogLevel_BirdnetRecordingService"]);
 	if (strcmp($birdnet_recording_service_log_level, $config['LogLevel_BirdnetRecordingService']) !== 0) {
-		$contents = preg_replace("/LogLevel_BirdnetRecordingService=.*/", "LogLevel_BirdnetRecordingService=\"$birdnet_recording_service_log_level\"", $contents);
+		$contents = conf_set($contents, 'LogLevel_BirdnetRecordingService', $birdnet_recording_service_log_level, true);
 	}
   }
-  if (isset($_GET["LogLevel_SpectrogramViewerService"])) {
-    $spectrogram_viewer_service_log_level = trim($_GET["LogLevel_SpectrogramViewerService"]);
+  if (isset($sent["LogLevel_SpectrogramViewerService"])) {
+    $spectrogram_viewer_service_log_level = trim($sent["LogLevel_SpectrogramViewerService"]);
 	if (strcmp($spectrogram_viewer_service_log_level, $config['LogLevel_SpectrogramViewerService']) !== 0) {
-		$contents = preg_replace("/LogLevel_SpectrogramViewerService=.*/", "LogLevel_SpectrogramViewerService=\"$spectrogram_viewer_service_log_level\"", $contents);
+		$contents = conf_set($contents, 'LogLevel_SpectrogramViewerService', $spectrogram_viewer_service_log_level, true);
 	}
   }
-  if (isset($_GET["LogLevel_LiveAudioStreamService"])) {
-    $livestream_audio_service_log_level = trim($_GET["LogLevel_LiveAudioStreamService"]);
+  if (isset($sent["LogLevel_LiveAudioStreamService"])) {
+    $livestream_audio_service_log_level = trim($sent["LogLevel_LiveAudioStreamService"]);
 	if (strcmp($livestream_audio_service_log_level, $config['LogLevel_LiveAudioStreamService']) !== 0) {
-		$contents = preg_replace("/LogLevel_LiveAudioStreamService=.*/", "LogLevel_LiveAudioStreamService=\"$livestream_audio_service_log_level\"", $contents);
+		$contents = conf_set($contents, 'LogLevel_LiveAudioStreamService', $livestream_audio_service_log_level, true);
 		$restart_livestream = True;
 	}
   }
 
   //Finally write the data out. some sections do this themselves in order to have the new settings ready for the services that will be restarted
   //but will doubly ensure the settings are saved after any modification
-  $fh = fopen('/etc/birdnet/birdnet.conf', "w");
-  fwrite($fh, $contents);
+  conf_save($contents);
   $config = get_config($force_reload=true);
 
   syslog(LOG_INFO, "Restarting Services");
@@ -278,6 +284,7 @@ if (isset($_GET["max_files_species"])) {
   if ($restart_livestream) {
     exec("sudo systemctl is-enabled --quiet livestream.service && sudo systemctl restart livestream.service");
   }
+  $settings_saved = true;
 }
 
 $count = 6000;
@@ -292,7 +299,9 @@ $count = 6000;
 $newconfig = get_config();
 ?>
       <div class="brbanner"><h1>Advanced Settings</h1></div><br>
-    <form id="advancedform" action="" method="GET">
+<?php if (!$sent && (isset($_GET['submit']) || $_SERVER['REQUEST_METHOD'] === 'POST')) echo settings_not_saved_notice(); ?>
+    <form id="advancedform" action="?view=Advanced" method="POST">
+      <input type="hidden" name="key" value="<?php echo own_page_key(); ?>">
       <table class="settingstable"><tr><td>
       <h2>Privacy Threshold</h2>
       <div class="slidecontainer">
@@ -374,14 +383,14 @@ foreach($formats as $format){
             //For the first input keep the element mostly the same as the original but without styling to align it
 			if ($stream_idx === 0) {
 				?>
-                <input id="rtsp_stream_url_0" name="rtsp_stream_0" type="url" size="60" value="<?php echo $stream_url; ?>">
+                <input id="rtsp_stream_url_0" name="rtsp_stream_0" type="url" size="60" value="<?php echo h(camera_address($stream_url)); ?>">
                 <br>
 				<?php
 			} else {
                 //For every other input field, change the id to reflect the URL's index in the array
 				?>
                 <input id="rtsp_stream_url_<?php echo $stream_idx; ?>" name="rtsp_stream_<?php echo $stream_idx; ?>" type="url" size="60"
-                       value="<?php echo $stream_url; ?>">
+                       value="<?php echo h(camera_address($stream_url)); ?>">
                 <br>
 				<?php
 			}
@@ -643,7 +652,7 @@ foreach($formats as $format){
 <div class="float">
       <button type="submit" id="advancedformsubmit" onclick="collectrtspUrls(); if(document.getElementById('advancedform').checkValidity()){this.innerHTML = 'Updating... please wait.';this.classList.add('disabled')}" name="submit" value="advanced">
 <?php
-if(isset($_GET['submit'])){
+if($settings_saved){
   echo '<script>alert("Settings successfully updated");</script>';
 }
 echo "Update Settings";

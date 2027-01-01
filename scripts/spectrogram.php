@@ -77,6 +77,9 @@ if ($contents !== false) {
 die();
 }
 
+// For the two controls here that change a setting (Freq shift, and which stream to listen to)
+$page_key = own_page_key();
+
 //Hold the array of RTSP steams once they are exploded
 $RTSP_Stream_Config = array();
 
@@ -306,6 +309,13 @@ function toggleCompression(state) {
   }
 }
 
+// Changes one setting of the live audio, and leaves every other setting as it is
+function changeLiveSetting(xhr, name, value) {
+  xhr.open("POST", 'views.php?view=Advanced');
+  xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  xhr.send('submit=live&key=<?php echo $page_key; ?>&' + name + '=' + encodeURIComponent(value));
+}
+
 function toggleFreqshift(state) {
   if (state == true) {
     console.log("freqshift activated")
@@ -319,10 +329,7 @@ function toggleFreqshift(state) {
   livestream_freqshift_spinner.style.display = "inline"; 
   // Create the XMLHttpRequest object.
   const xhr = new XMLHttpRequest();
-  // Initialize the request
-  xhr.open("GET", 'views.php?activate_freqshift_in_livestream=' + state + '&view=Advanced&submit=advanced');
-  // Send the request
-  xhr.send();
+  changeLiveSetting(xhr, 'activate_freqshift_in_livestream', state);
   // Fired once the request completes successfully
   xhr.onload = function (e) {
     // Check if the request was a success
@@ -502,7 +509,7 @@ h1 {
 						$isSelected = 'selected="selected"';
 					}
 					//Create the select option
-					echo "<option value=" . $stream_id . " $isSelected >" . $stream_host . "</option>";
+					echo "<option value=" . $stream_id . " $isSelected >" . h($stream_host) . "</option>";
 				}
 
 				?>
@@ -567,10 +574,7 @@ if (typeof (rtsp_stream_select) !== 'undefined' && rtsp_stream_select !== null) 
 
             // Create the XMLHttpRequest object.
             const xhr = new XMLHttpRequest();
-            // Initialize the request
-            xhr.open("GET", 'views.php?rtsp_stream_to_livestream=' + this.value + '&view=Advanced&submit=advanced');
-            // Send the request
-            xhr.send();
+            changeLiveSetting(xhr, 'rtsp_stream_to_livestream', this.value);
             // Fired once the request completes successfully
             xhr.onload = function (e) {
                 // Check if the request was a success

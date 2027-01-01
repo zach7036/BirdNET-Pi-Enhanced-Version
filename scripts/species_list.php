@@ -40,7 +40,8 @@
 </div>
 
 <div class="customlabels column1">
-<form action="" method="GET" id="add">
+<form action="?view=<?php echo $title; ?>" method="POST" id="add">
+  <input type="hidden" name="key" value="<?php echo own_page_key(); ?>">
   <h3>All Species Labels</h3>
   <input autocomplete="off" size="28" type="text" placeholder="Search Species..." id="species_searchterm" name="species_searchterm">
   <select name="species[]" id="species" multiple size="25">
@@ -65,7 +66,8 @@
 </div>
 
 <div class="customlabels column3">
-<form action="" method="GET" id="del">
+<form action="?view=<?php echo $title; ?>" method="POST" id="del">
+  <input type="hidden" name="key" value="<?php echo own_page_key(); ?>">
   <h3><?php echo "$title" ?> Species List</h3>
   <input style="visibility:hidden" autocomplete="off" size="18" type="text" id="dummy" name="dummy">
   <select name="species[]" id="value2" multiple size="25">

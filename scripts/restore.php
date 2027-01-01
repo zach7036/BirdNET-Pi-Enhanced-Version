@@ -8,6 +8,7 @@ session_start();
 define('__ROOT__', dirname(dirname(__FILE__)));
 require_once(__ROOT__.'/scripts/common.php');
 ensure_authenticated('You must be authenticated to upload backup files.');
+own_script_only();
 $home = get_home();
 $user = get_user();
 

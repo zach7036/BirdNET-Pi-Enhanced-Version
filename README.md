@@ -1,33 +1,5 @@
 <div align="center">
 
-# Wrennie is here
-
-### The next version of BirdNET-Pi Enhanced, built from scratch.
-
-[**See Wrennie**](https://zach7036.github.io/wrennie/)  ·  [**Install it**](https://zach7036.github.io/wrennie/install.html)  ·  [**Move your station over**](https://zach7036.github.io/wrennie/moving.html)  ·  [**GitHub**](https://github.com/zach7036/Wrennie)
-
-<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/today-dark.webp"><img src="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/today.webp" width="100%" alt="Wrennie's Today page: a new bird today, the bird singing now with its photo, and the latest visits"></picture></a>
-
-<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/journal-dark.webp"><img src="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/journal.webp" width="32%" alt="Wrennie's Journal: a day's birds, with their photos and songs"></picture></a>
-<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/bird-dark.webp"><img src="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/bird.webp" width="32%" alt="One bird's page in Wrennie: its photo, its recordings and when it visits"></picture></a>
-<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/seasons-dark.webp"><img src="https://raw.githubusercontent.com/zach7036/Wrennie/main/docs/pictures/seasons.webp" width="32%" alt="Wrennie's Seasons page: which weeks each bird is here"></picture></a>
-
-</div>
-
-- **BirdNET's newest model,** BirdNET+ V3.0, which knows nearly 10,000 birds.
-- **Made for your phone too,** with alerts sent straight to it.
-- **Your history, recordings and settings come with you,** and one button goes back to Enhanced.
-
-It's free for personal use. It needs a Raspberry Pi 4, 400 or 5 with 2 GB of memory or more.
-
-> **On a Pi 3B+ or a Zero 2 W, or happy where you are?** BirdNET-Pi Enhanced is below. It still gets
-> fixes and a small update every couple of months.
-> [Staying on Enhanced](https://zach7036.github.io/BirdNET-Pi-Enhanced-Version/staying.html)
-
----
-
-<div align="center">
-
 # BirdNET-Pi Enhanced Version
 
 ### Turn your Raspberry Pi into an intelligent, 24/7 backyard bird observatory.
@@ -46,6 +18,11 @@ birds by sound in real time and turns every detection into something you can act
 [**Features**](#what-it-does) ·
 [**Compare Versions**](https://zach7036.github.io/BirdNET-Pi-Enhanced-Version/compare.html) ·
 [**Get Help**](https://github.com/zach7036/BirdNET-Pi-Enhanced-Version/discussions)
+
+<a href="https://zach7036.github.io/wrennie/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zach7036/BirdNET-Pi-Enhanced-Version/main/docs/wrennie-banner-dark.webp"><img src="https://raw.githubusercontent.com/zach7036/BirdNET-Pi-Enhanced-Version/main/docs/wrennie-banner.webp" width="100%" alt="Wrennie, the next version of BirdNET-Pi Enhanced. BirdNET's newest model, with alerts on your phone. See Wrennie."></picture></a>
+
+**New here?** On a Pi 4, 400 or 5 with 2 GB or more, [install Wrennie](https://zach7036.github.io/wrennie/install.html). On a 3B+ or a Zero 2 W, [install Enhanced](#installation).<br>
+**Already on Enhanced?** [Move your station to Wrennie](https://zach7036.github.io/wrennie/moving.html). Your history, recordings and settings come with you.
 
 ![The BirdNET-Pi Enhanced dashboard, showing today's story, the most recent bird with its photo and audio, station totals, and an hourly species heatmap](docs/now_page.png)
 
@@ -251,7 +228,7 @@ for setup, supported units, testing on your Pi and rollback.
 - **eBird checklist export** — rebuilt, with a date picker for historical checklists, validation on eBird's required fields, and reviewed false positives automatically excluded
 - **BirdWeather** — contribute detections to the worldwide network
 - **Notifications** — 90+ platforms via [Apprise](https://github.com/caronc/apprise), grouped by visit rather than per detection, with quiet hours, rare-species alerts, per-species throttling, and weekly reports
-- **Station Doctor** — health checks for the live stream, disk space, last detection, weather sync, saved local-weather results, location, and admin password, with one-click fixes
+- **Station Doctor** — health checks for the microphone, live stream, disk space, last detection, weather sync, saved local-weather results, location, and admin password, with one-click fixes
 - **Installable on a phone** as a progressive web app, with a mobile tab bar
 - **Command palette** — <kbd>Ctrl</kbd>+<kbd>K</kbd> to jump to any view or species
 - **Dark mode** across every page, remembered after you choose it; new visitors start in light mode
@@ -297,7 +274,7 @@ proper dark theme.
 
 | | |
 |---|---|
-| **Board** | Raspberry Pi 5, 4B, or 400 recommended. The 3B+ and Zero 2 W run detection but must use RaspiOS-ARM64-Lite, and the analytics and insights pages get slow as history accumulates. |
+| **Board** | Raspberry Pi 5, 4B, or 400 recommended. The 3B+ and Zero 2 W run detection but must use RaspiOS-ARM64-Lite, and the analytics and insights pages get slow as history accumulates. See [Enhanced on a 3B+ or a Zero 2 W](https://zach7036.github.io/BirdNET-Pi-Enhanced-Version/older-raspberry-pi.html). |
 | **OS** | **64-bit** Raspberry Pi OS — please use **Trixie**. Lite is recommended; Full works. Get it from the [Raspberry Pi Imager](https://www.raspberrypi.com/software/). |
 | **Audio** | Any USB microphone or USB sound card. Microphone quality affects results more than almost anything else. |
 | **Storage** | A 32 GB or larger card. Old clips are purged automatically as space runs low. |
@@ -317,6 +294,17 @@ On a fresh 64-bit Raspberry Pi OS installation, this is the entire setup:
 ```bash
 curl -s https://raw.githubusercontent.com/zach7036/BirdNET-Pi-Enhanced-Version/main/newinstaller.sh | bash
 ```
+
+> [!IMPORTANT]
+> **On a new card, Raspberry Pi OS now asks for a password before admin commands**, and the installer
+> can't type one for you. If it stops and says so, run this once, then start the installer again:
+>
+> ```bash
+> sudo raspi-config nonint do_sudo_pass 1
+> ```
+>
+> The same switch is in `sudo raspi-config` under *System Options* → *Admin Password* (answer *No*).
+> Leave it off afterwards: the station restarts its own services and updates itself with those commands.
 
 You can run it as the very first command on first boot — the installer handles all necessary
 system updates itself. It writes a log to `$HOME/installation-$(date "+%F").txt`, which is the
@@ -415,6 +403,8 @@ Save custom source-code edits first; the updater resets tracked-file changes.
 
 **Counter runs but the update never starts?** See [Update button stuck? Start here](docs/UPDATE_RECOVERY.md)
 for the browser-link and terminal workarounds for older versions.
+
+Enhanced still gets fixes and a small update every couple of months. See [Staying on Enhanced](https://zach7036.github.io/BirdNET-Pi-Enhanced-Version/staying.html).
 
 Releases are published on the [releases page](https://github.com/zach7036/BirdNET-Pi-Enhanced-Version/releases)
 with notes on what changed. If an update seems not to have applied, save the output and open an issue.
@@ -547,6 +537,8 @@ Technology. Pre-built TFLite binaries by [@PINTO0309](https://github.com/PINTO03
 localizations by [@patlevin](https://github.com/patlevin). The web interface is served by
 [Caddy](https://caddyserver.com), with [Adminer](https://www.adminer.org/) for database
 maintenance and [Apprise](https://github.com/caronc/apprise) for notifications.
+
+The bird photos in the Wrennie banner are credited on [Wrennie's credits page](https://zach7036.github.io/wrennie/credits.html#photos).
 
 ### Elsewhere
 

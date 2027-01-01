@@ -20,8 +20,20 @@ fi
 
 # we require passwordless sudo
 sudo -K
-if ! sudo -n true; then
-    echo "Passwordless sudo is not working. Aborting"
+if ! sudo -n true 2>/dev/null; then
+    echo "### Nothing was installed yet: this system asks for a password before admin commands (sudo). ###"
+    echo "The installer, and later the station itself, need those commands without a password."
+    if which raspi-config &> /dev/null; then
+        # Raspberry Pi OS asks for one on every new card since April 2026
+        echo "To turn that password off, run this once. It asks for the password you log in with:"
+        echo ""
+        echo "    sudo raspi-config nonint do_sudo_pass 1"
+        echo ""
+        echo "(Or run: sudo raspi-config, then choose System Options, Admin Password, and answer No.)"
+    else
+        echo "Allow $(id -un) to use sudo without a password."
+    fi
+    echo "Then start this installer again."
     exit 1
 fi
 

@@ -20,7 +20,7 @@ body:
     attributes:
       label: Enhanced's version
       description: At the foot of Settings → System Controls.
-      placeholder: "v2.9.0"
+      placeholder: "v2.9.1"
     validations:
       required: true
   - type: dropdown

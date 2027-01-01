@@ -875,6 +875,14 @@ textarea:focus-visible {
   /*text-align: center;*/
 }
 
+.servicecontrols .service-note {
+  max-width: 640px;
+  margin: 8px auto;
+  color: var(--text-secondary);
+  font-size: var(--text-sm, 0.85rem);
+  line-height: 1.5;
+}
+
 .servicecontrols button {
   background-color: var(--bg-card);
   padding: 12px;

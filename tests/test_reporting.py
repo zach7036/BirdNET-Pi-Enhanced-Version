@@ -55,6 +55,34 @@ class TestVoicesNeverLeave(unittest.TestCase):
         self.assertEqual((abs(data[:1600]).max(), abs(data[1600:]).min() > 0.8), (0, True))
 
 
+class TestWhatTheLogSays(unittest.TestCase):
+    """The log can be read by others: the station's BirdWeather code and its heartbeat address stay out of it."""
+
+    def said(self, settings, does):
+        def fails(url, **_):
+            raise reporting.requests.ConnectionError(f'Max retries exceeded with url: {url} (no such host)')
+
+        with patch('scripts.utils.helpers._load_settings', return_value=Settings(settings)), \
+             patch('scripts.utils.reporting.soundfile.read', return_value=(np.zeros(100), 100)), \
+             patch.object(reporting.requests, 'post', fails), patch.object(reporting.requests, 'get', fails), \
+             self.assertLogs(reporting.log, 'ERROR') as kept:
+            does()
+        return ' '.join(kept.output)
+
+    def test_no_birdweather_code(self):
+        class File:
+            file_name, iso8601, voices = 'x.wav', '2026-10-01T06:00:00', []
+
+        text = self.said({'BIRDWEATHER_ID': 'AbC123'}, lambda: reporting.bird_weather(File, [heard(MAGPIE)]))
+        self.assertNotIn('AbC123', text)
+        self.assertIn('no such host', text, 'why it failed is still there')
+
+    def test_no_heartbeat_address(self):
+        text = self.said({'HEARTBEAT_URL': 'https://hc.example/ping/5f1c'}, reporting.heartbeat)
+        self.assertNotIn('5f1c', text)
+        self.assertIn('ConnectionError', text)
+
+
 class TestTheScoreInForce(unittest.TestCase):
 
     @patch('scripts.utils.helpers._load_settings')

@@ -49,73 +49,76 @@ if(isset($_GET['threshold'])) {
 }
 
 if(isset($_GET['restart_php']) && $_GET['restart_php'] == "true") {
+  own_script_only();
   shell_exec("sudo service php*-fpm restart");
   die();
 }
 
 # Basic Settings
-if(isset($_GET["latitude"])){
-  $latitude = $_GET["latitude"];
-  $longitude = $_GET["longitude"];
-  $site_name = $_GET["site_name"];
+$sent = settings_sent();
+$settings_saved = false;
+if(isset($sent["latitude"])){
+  $latitude = $sent["latitude"];
+  $longitude = $sent["longitude"];
+  $site_name = $sent["site_name"];
   $site_name = str_replace('"', "", $site_name);
   $site_name = str_replace('\'', "", $site_name);
-  $birdweather_id = $_GET["birdweather_id"];
-  $apprise_input = $_GET['apprise_input'];
-  $apprise_notification_title = $_GET['apprise_notification_title'];
-  $apprise_notification_body = htmlspecialchars_decode($_GET['apprise_notification_body'], ENT_QUOTES);
-  $minimum_time_limit = $_GET['minimum_time_limit'];
-  $image_provider = $_GET["image_provider"];
-  $flickr_api_key = $_GET['flickr_api_key'];
-  $flickr_filter_email = $_GET["flickr_filter_email"];
-  $language = $_GET["language"];
-  $info_site = $_GET["info_site"];
-  $color_scheme = $_GET["color_scheme"];
-  $timezone = $_GET["timezone"];
-  $model = $_GET["model"];
-  $sf_thresh = $_GET["sf_thresh"];
-  if(isset($_GET['data_model_version'])) {
+  $birdweather_id = $sent["birdweather_id"];
+  $apprise_input = $sent['apprise_input'];
+  $apprise_notification_title = $sent['apprise_notification_title'];
+  $apprise_notification_body = htmlspecialchars_decode($sent['apprise_notification_body'], ENT_QUOTES);
+  $minimum_time_limit = $sent['minimum_time_limit'];
+  $image_provider = $sent["image_provider"];
+  $flickr_api_key = $sent['flickr_api_key'];
+  $flickr_filter_email = $sent["flickr_filter_email"];
+  $language = $sent["language"];
+  $info_site = $sent["info_site"];
+  $color_scheme = $sent["color_scheme"];
+  $timezone = $sent["timezone"];
+  $model = $sent["model"];
+  $sf_thresh = $sent["sf_thresh"];
+  if(isset($sent['data_model_version'])) {
     $data_model_version = 2;
   } else {
     $data_model_version = 1;
   }
-  $only_notify_species_names = htmlspecialchars_decode($_GET['only_notify_species_names'], ENT_QUOTES);
-  $only_notify_species_names_2 = htmlspecialchars_decode($_GET['only_notify_species_names_2'], ENT_QUOTES);
+  $only_notify_species_names = htmlspecialchars_decode($sent['only_notify_species_names'], ENT_QUOTES);
+  $only_notify_species_names_2 = htmlspecialchars_decode($sent['only_notify_species_names_2'], ENT_QUOTES);
 
-  if(isset($_GET['apprise_notify_each_detection'])) {
+  if(isset($sent['apprise_notify_each_detection'])) {
     $apprise_notify_each_detection = 1;
   } else {
     $apprise_notify_each_detection = 0;
   }
-  if(isset($_GET['apprise_notify_new_species'])) {
+  if(isset($sent['apprise_notify_new_species'])) {
     $apprise_notify_new_species = 1;
   } else {
     $apprise_notify_new_species = 0;
   }
-  if(isset($_GET['apprise_notify_new_species_each_day'])) {
+  if(isset($sent['apprise_notify_new_species_each_day'])) {
     $apprise_notify_new_species_each_day = 1;
   } else {
     $apprise_notify_new_species_each_day = 0;
   }
-  if(isset($_GET['apprise_weekly_report'])) {
+  if(isset($sent['apprise_weekly_report'])) {
     $apprise_weekly_report = 1;
   } else {
     $apprise_weekly_report = 0;
   }
-  if(isset($_GET['apprise_notify_rare'])) {
+  if(isset($sent['apprise_notify_rare'])) {
     $apprise_notify_rare = 1;
   } else {
     $apprise_notify_rare = 0;
   }
-  if(isset($_GET['apprise_visit_grouping'])) {
+  if(isset($sent['apprise_visit_grouping'])) {
     $apprise_visit_grouping = 1;
   } else {
     $apprise_visit_grouping = 0;
   }
-  $apprise_quiet_start = (isset($_GET['apprise_quiet_start']) && is_numeric($_GET['apprise_quiet_start']))
-    ? max(0, min(23, (int)$_GET['apprise_quiet_start'])) : "";
-  $apprise_quiet_end = (isset($_GET['apprise_quiet_end']) && is_numeric($_GET['apprise_quiet_end']))
-    ? max(0, min(23, (int)$_GET['apprise_quiet_end'])) : "";
+  $apprise_quiet_start = (isset($sent['apprise_quiet_start']) && is_numeric($sent['apprise_quiet_start']))
+    ? max(0, min(23, (int)$sent['apprise_quiet_start'])) : "";
+  $apprise_quiet_end = (isset($sent['apprise_quiet_end']) && is_numeric($sent['apprise_quiet_end']))
+    ? max(0, min(23, (int)$sent['apprise_quiet_end'])) : "";
   // Quiet hours only make sense as a pair
   if ($apprise_quiet_start === "" || $apprise_quiet_end === "") {
     $apprise_quiet_start = "";
@@ -125,31 +128,31 @@ if(isset($_GET["latitude"])){
   # Local temperature sensor (Home Assistant); values live in quotes in the conf
   // The presence marker distinguishes an intentionally unchecked new control
   // from a Settings form that was opened before this option existed.
-  $weather_enabled = isset($_GET['weather_enabled_present'])
-    ? (isset($_GET['weather_enabled']) ? 1 : 0)
+  $weather_enabled = isset($sent['weather_enabled_present'])
+    ? (isset($sent['weather_enabled']) ? 1 : 0)
     : (weather_sync_enabled($config) ? 1 : 0);
-  $ha_url = isset($_GET['ha_url']) ? trim(str_replace('"', '', $_GET['ha_url'])) : '';
-  $ha_token = isset($_GET['ha_token']) ? trim(str_replace('"', '', $_GET['ha_token'])) : '';
-  $ha_temp_entity = isset($_GET['ha_temp_entity']) ? trim(str_replace('"', '', $_GET['ha_temp_entity'])) : '';
+  $ha_url = isset($sent['ha_url']) ? trim(str_replace('"', '', $sent['ha_url'])) : '';
+  $ha_token = isset($sent['ha_token']) ? trim(str_replace('"', '', $sent['ha_token'])) : '';
+  $ha_temp_entity = isset($sent['ha_temp_entity']) ? trim(str_replace('"', '', $sent['ha_temp_entity'])) : '';
   // An older open form must not clear a setting it did not contain.
   try {
-    $ha_weather_entity = weather_entity_setting($_GET['ha_weather_entity'] ?? null, $config['HA_WEATHER_ENTITY'] ?? '');
+    $ha_weather_entity = weather_entity_setting($sent['ha_weather_entity'] ?? null, $config['HA_WEATHER_ENTITY'] ?? '');
   } catch (InvalidArgumentException $e) {
     echo '<p>Weather entity must be blank or an ID such as weather.backyard. No settings were saved.</p>';
     exit;
   }
 
   # Display & units
-  $temperature_unit = (isset($_GET['temperature_unit']) && $_GET['temperature_unit'] === 'celsius') ? 'celsius' : 'fahrenheit';
-  $wind_speed_unit = (isset($_GET['wind_speed_unit']) && in_array($_GET['wind_speed_unit'], ['kmh', 'ms'], true)) ? $_GET['wind_speed_unit'] : 'mph';
-  $time_format = (isset($_GET['time_format']) && $_GET['time_format'] === '24') ? '24' : '12';
-  $protected_recordings = (isset($_GET['protected_recordings_per_species']) && in_array($_GET['protected_recordings_per_species'], PROTECTED_RECORDINGS_CHOICES, true)) ? $_GET['protected_recordings_per_species'] : PROTECTED_RECORDINGS_DEFAULT;
-  $number_format_pref = (isset($_GET['number_format']) && in_array($_GET['number_format'], ['comma', 'space'], true)) ? $_GET['number_format'] : 'point';
-  $sidebar_site_name = isset($_GET['sidebar_site_name']) ? 1 : 0;
+  $temperature_unit = (isset($sent['temperature_unit']) && $sent['temperature_unit'] === 'celsius') ? 'celsius' : 'fahrenheit';
+  $wind_speed_unit = (isset($sent['wind_speed_unit']) && in_array($sent['wind_speed_unit'], ['kmh', 'ms'], true)) ? $sent['wind_speed_unit'] : 'mph';
+  $time_format = (isset($sent['time_format']) && $sent['time_format'] === '24') ? '24' : '12';
+  $protected_recordings = (isset($sent['protected_recordings_per_species']) && in_array($sent['protected_recordings_per_species'], PROTECTED_RECORDINGS_CHOICES, true)) ? $sent['protected_recordings_per_species'] : PROTECTED_RECORDINGS_DEFAULT;
+  $number_format_pref = (isset($sent['number_format']) && in_array($sent['number_format'], ['comma', 'space'], true)) ? $sent['number_format'] : 'point';
+  $sidebar_site_name = isset($sent['sidebar_site_name']) ? 1 : 0;
   // Front-page info box: owner-authored HTML, stored in its own file (a
   // multi-line blob can't live in the bash-sourced birdnet.conf).
-  if (isset($_GET['custom_info_html'])) {
-    $custom_info_html = trim(htmlspecialchars_decode($_GET['custom_info_html'], ENT_QUOTES));
+  if (isset($sent['custom_info_html'])) {
+    $custom_info_html = trim(htmlspecialchars_decode($sent['custom_info_html'], ENT_QUOTES));
     @file_put_contents(custom_info_path(), $custom_info_html);
   }
 
@@ -166,19 +169,20 @@ if(isset($_GET["latitude"])){
     function() {
       const xhttp = new XMLHttpRequest();
     xhttp.open(\"GET\", \"./config.php?restart_php=true\", true);
+    xhttp.setRequestHeader(\"X-Requested-With\", \"XMLHttpRequest\");
     xhttp.send();
     }, 1000);</script>";
   }
 
   // logic for setting the date and time based on user inputs from the form below
-  if(isset($_GET['date']) && isset($_GET['time'])) {
+  if(isset($sent['date']) && isset($sent['time'])) {
     // can't set the date manually if it's getting it from the internet, disable ntp
     exec("sudo timedatectl set-ntp false");
 
     // check if valid date and time
-    $datetime = DateTime::createFromFormat('Y-m-d H:i', $_GET['date'] . ' ' . $_GET['time']);
-    if ($datetime && $datetime->format('Y-m-d H:i') === $_GET['date'] . ' ' . $_GET['time']) {
-      exec("sudo date -s ".escapeshellarg($_GET['date']." ".$_GET['time']));
+    $datetime = DateTime::createFromFormat('Y-m-d H:i', $sent['date'] . ' ' . $sent['time']);
+    if ($datetime && $datetime->format('Y-m-d H:i') === $sent['date'] . ' ' . $sent['time']) {
+      exec("sudo date -s ".escapeshellarg($sent['date']." ".$sent['time']));
     }
   } else {
     // user checked 'use time from internet if available,' so make sure that's on
@@ -189,24 +193,24 @@ if(isset($_GET["latitude"])){
   }
 
   $contents = file_get_contents("/etc/birdnet/birdnet.conf");
-  $contents = preg_replace("/SITE_NAME=.*/", "SITE_NAME=\"$site_name\"", $contents);
-  $contents = preg_replace("/LATITUDE=.*/", "LATITUDE=$latitude", $contents);
-  $contents = preg_replace("/LONGITUDE=.*/", "LONGITUDE=$longitude", $contents);
-  $contents = preg_replace("/BIRDWEATHER_ID=.*/", "BIRDWEATHER_ID=$birdweather_id", $contents);
-  $contents = preg_replace("/APPRISE_NOTIFICATION_TITLE=.*/", "APPRISE_NOTIFICATION_TITLE=\"$apprise_notification_title\"", $contents);
-  $contents = preg_replace("/APPRISE_NOTIFY_EACH_DETECTION=.*/", "APPRISE_NOTIFY_EACH_DETECTION=$apprise_notify_each_detection", $contents);
-  $contents = preg_replace("/APPRISE_NOTIFY_NEW_SPECIES=.*/", "APPRISE_NOTIFY_NEW_SPECIES=$apprise_notify_new_species", $contents);
-  $contents = preg_replace("/APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY=.*/", "APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY=$apprise_notify_new_species_each_day", $contents);
-  $contents = preg_replace("/APPRISE_WEEKLY_REPORT=.*/", "APPRISE_WEEKLY_REPORT=$apprise_weekly_report", $contents);
-  $contents = preg_replace("/APPRISE_NOTIFY_RARE=.*/", "APPRISE_NOTIFY_RARE=$apprise_notify_rare", $contents);
-  $contents = preg_replace("/APPRISE_VISIT_GROUPING=.*/", "APPRISE_VISIT_GROUPING=$apprise_visit_grouping", $contents);
-  $contents = preg_replace("/APPRISE_QUIET_HOURS_START=.*/", "APPRISE_QUIET_HOURS_START=\"$apprise_quiet_start\"", $contents);
-  $contents = preg_replace("/APPRISE_QUIET_HOURS_END=.*/", "APPRISE_QUIET_HOURS_END=\"$apprise_quiet_end\"", $contents);
-  $contents = preg_replace("/TEMPERATURE_UNIT=.*/", "TEMPERATURE_UNIT=$temperature_unit", $contents);
-  $contents = preg_replace("/WIND_SPEED_UNIT=.*/", "WIND_SPEED_UNIT=$wind_speed_unit", $contents);
-  $contents = preg_replace("/TIME_FORMAT=.*/", "TIME_FORMAT=$time_format", $contents);
-  $contents = preg_replace("/PROTECTED_RECORDINGS_PER_SPECIES=.*/", "PROTECTED_RECORDINGS_PER_SPECIES=$protected_recordings", $contents);
-  $contents = preg_replace("/NUMBER_FORMAT=.*/", "NUMBER_FORMAT=$number_format_pref", $contents);
+  $contents = conf_set($contents, 'SITE_NAME', $site_name, true);
+  $contents = conf_set($contents, 'LATITUDE', $latitude);
+  $contents = conf_set($contents, 'LONGITUDE', $longitude);
+  $contents = conf_set($contents, 'BIRDWEATHER_ID', $birdweather_id);
+  $contents = conf_set($contents, 'APPRISE_NOTIFICATION_TITLE', $apprise_notification_title, true);
+  $contents = conf_set($contents, 'APPRISE_NOTIFY_EACH_DETECTION', $apprise_notify_each_detection);
+  $contents = conf_set($contents, 'APPRISE_NOTIFY_NEW_SPECIES', $apprise_notify_new_species);
+  $contents = conf_set($contents, 'APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY', $apprise_notify_new_species_each_day);
+  $contents = conf_set($contents, 'APPRISE_WEEKLY_REPORT', $apprise_weekly_report);
+  $contents = conf_set($contents, 'APPRISE_NOTIFY_RARE', $apprise_notify_rare);
+  $contents = conf_set($contents, 'APPRISE_VISIT_GROUPING', $apprise_visit_grouping);
+  $contents = conf_set($contents, 'APPRISE_QUIET_HOURS_START', $apprise_quiet_start, true);
+  $contents = conf_set($contents, 'APPRISE_QUIET_HOURS_END', $apprise_quiet_end, true);
+  $contents = conf_set($contents, 'TEMPERATURE_UNIT', $temperature_unit);
+  $contents = conf_set($contents, 'WIND_SPEED_UNIT', $wind_speed_unit);
+  $contents = conf_set($contents, 'TIME_FORMAT', $time_format);
+  $contents = conf_set($contents, 'PROTECTED_RECORDINGS_PER_SPECIES', $protected_recordings);
+  $contents = conf_set($contents, 'NUMBER_FORMAT', $number_format_pref);
   if (preg_match('/^WEATHER_ENABLED=.*$/m', $contents)) {
     $contents = preg_replace('/^WEATHER_ENABLED=.*$/m', "WEATHER_ENABLED=$weather_enabled", $contents);
   } else {
@@ -214,30 +218,31 @@ if(isset($_GET["latitude"])){
     // silently leaving the checkbox unable to save.
     $contents = rtrim($contents) . "\nWEATHER_ENABLED=$weather_enabled\n";
   }
-  $contents = preg_replace("/HA_URL=.*/", "HA_URL=\"$ha_url\"", $contents);
-  $contents = preg_replace("/HA_TOKEN=.*/", "HA_TOKEN=\"$ha_token\"", $contents);
-  $contents = preg_replace("/HA_TEMP_ENTITY=.*/", "HA_TEMP_ENTITY=\"$ha_temp_entity\"", $contents);
+  $contents = conf_set($contents, 'HA_URL', $ha_url, true);
+  $contents = conf_set($contents, 'HA_TOKEN', $ha_token, true);
+  $contents = conf_set($contents, 'HA_TEMP_ENTITY', $ha_temp_entity, true);
   $contents = weather_store_entity_setting($contents, $ha_weather_entity);
-  $contents = preg_replace("/SIDEBAR_SITE_NAME=.*/", "SIDEBAR_SITE_NAME=$sidebar_site_name", $contents);
-  $contents = preg_replace("/IMAGE_PROVIDER=.*/", "IMAGE_PROVIDER=$image_provider", $contents);
-  $contents = preg_replace("/FLICKR_API_KEY=.*/", "FLICKR_API_KEY=$flickr_api_key", $contents);
+  $contents = conf_set($contents, 'SIDEBAR_SITE_NAME', $sidebar_site_name);
+  $contents = conf_set($contents, 'IMAGE_PROVIDER', $image_provider);
+  $contents = conf_set($contents, 'FLICKR_API_KEY', $flickr_api_key);
   if(strlen($language) == 2 || strlen($language) == 5){
-    $contents = preg_replace("/DATABASE_LANG=.*/", "DATABASE_LANG=$language", $contents);
+    $contents = conf_set($contents, 'DATABASE_LANG', $language);
   }
-  $contents = preg_replace("/INFO_SITE=.*/", "INFO_SITE=$info_site", $contents);
-  $contents = preg_replace("/COLOR_SCHEME=.*/", "COLOR_SCHEME=$color_scheme", $contents);  
-  $contents = preg_replace("/FLICKR_FILTER_EMAIL=.*/", "FLICKR_FILTER_EMAIL=$flickr_filter_email", $contents);
-  $contents = preg_replace("/APPRISE_MINIMUM_SECONDS_BETWEEN_NOTIFICATIONS_PER_SPECIES=.*/", "APPRISE_MINIMUM_SECONDS_BETWEEN_NOTIFICATIONS_PER_SPECIES=$minimum_time_limit", $contents);
-  $contents = preg_replace("/MODEL=.*/", "MODEL=$model", $contents);
-  $contents = preg_replace("/SF_THRESH=.*/", "SF_THRESH=$sf_thresh", $contents);
-  $contents = preg_replace("/DATA_MODEL_VERSION=.*/", "DATA_MODEL_VERSION=$data_model_version", $contents);
-  $contents = preg_replace("/APPRISE_ONLY_NOTIFY_SPECIES_NAMES=.*/", "APPRISE_ONLY_NOTIFY_SPECIES_NAMES=\"$only_notify_species_names\"", $contents);
-  $contents = preg_replace("/APPRISE_ONLY_NOTIFY_SPECIES_NAMES_2=.*/", "APPRISE_ONLY_NOTIFY_SPECIES_NAMES_2=\"$only_notify_species_names_2\"", $contents);
+  $contents = conf_set($contents, 'INFO_SITE', $info_site);
+  $contents = conf_set($contents, 'COLOR_SCHEME', $color_scheme);  
+  $contents = conf_set($contents, 'FLICKR_FILTER_EMAIL', $flickr_filter_email);
+  $contents = conf_set($contents, 'APPRISE_MINIMUM_SECONDS_BETWEEN_NOTIFICATIONS_PER_SPECIES', $minimum_time_limit);
+  $contents = conf_set($contents, 'MODEL', $model);
+  $contents = conf_set($contents, 'SF_THRESH', $sf_thresh);
+  $contents = conf_set($contents, 'DATA_MODEL_VERSION', $data_model_version);
+  $contents = conf_set($contents, 'APPRISE_ONLY_NOTIFY_SPECIES_NAMES', $only_notify_species_names, true);
+  $contents = conf_set($contents, 'APPRISE_ONLY_NOTIFY_SPECIES_NAMES_2', $only_notify_species_names_2, true);
 
   if($site_name != $config["SITE_NAME"] || $color_scheme != $config["COLOR_SCHEME"]) {
+    // Opened anew, not reloaded: a browser asks before it sends a form a second time
     echo "<script>setTimeout(
     function() {
-      window.parent.document.location.reload();
+      window.parent.location.replace('?view=Settings');
     }, 1000);</script>";
 
     shell_exec("sudo systemctl is-enabled --quiet chart_viewer.service && sudo systemctl restart chart_viewer.service");
@@ -245,8 +250,7 @@ if(isset($_GET["latitude"])){
     sleep(5);
   }
 
-  $fh = fopen("/etc/birdnet/birdnet.conf", "w");
-  fwrite($fh, $contents);
+  conf_save($contents);
 
   if(isset($apprise_input)){
     $appriseconfig = fopen($home."/BirdNET-Pi/apprise.txt", "w");
@@ -265,12 +269,14 @@ if(isset($_GET["latitude"])){
   }
   syslog(LOG_INFO, "Restarting Services");
   shell_exec("sudo restart_services.sh");
+  $settings_saved = true;
 }
 
-if(isset($_GET['sendtest']) && $_GET['sendtest'] == "true") {
-  $conf = $_GET['apprise_config'];
-  $title = $_GET['apprise_notification_title'];
-  $body = $_GET['apprise_notification_body'];
+if(isset($_POST['sendtest']) && $_POST['sendtest'] == "true") {
+  own_script_only();
+  $conf = $_POST['apprise_config'] ?? '';
+  $title = $_POST['apprise_notification_title'] ?? '';
+  $body = $_POST['apprise_notification_body'] ?? '';
 
   $temp_conf = tmpfile();
   $t_conf_path = stream_get_meta_data($temp_conf)['uri'];
@@ -300,6 +306,7 @@ $config = get_config($force_reload=true);
   </head>
 <div class="settings">
       <div class="brbanner"><h1>Basic Settings</h1></div><br>
+<?php if (!$settings_saved && (isset($_GET['latitude']) || $_SERVER['REQUEST_METHOD'] === 'POST')) echo settings_not_saved_notice(); ?>
       <div class="ui-message ui-message-info" style="max-width:960px;margin:0 auto 14px;">
         <strong>Settings are grouped by workflow.</strong>
         <span>Detection, location/weather, notifications, species information, appearance, and time settings can be reviewed from this page. Advanced audio and storage controls remain under Advanced Settings.</span>
@@ -313,7 +320,8 @@ $config = get_config($force_reload=true);
         <a class="ui-status-pill" href="#settings-time">Time</a>
         <a class="ui-status-pill" href="views.php?view=Advanced">Advanced</a>
       </div>
-    <form id="basicform" action=""  method="GET">
+    <form id="basicform" action="?view=Settings" method="POST">
+      <input type="hidden" name="key" value="<?php echo own_page_key(); ?>">
 
 
 <script>
@@ -330,7 +338,7 @@ function sendTestNotification(e) {
   document.getElementById("testsuccessmsg").innerHTML = "";
   e.classList.add("disabled");
 
-  var apprise_notification_title = document.getElementsByName("apprise_notification_title")[0].value;
+  var apprise_notification_title = encodeURIComponent(document.getElementsByName("apprise_notification_title")[0].value);
   var apprise_notification_body = encodeURIComponent(document.getElementsByName("apprise_notification_body")[0].value);
   var apprise_config = encodeURIComponent(document.getElementsByName("apprise_input")[0].value);
 
@@ -341,8 +349,10 @@ function sendTestNotification(e) {
             e.classList.remove("disabled");
         }
     }
-    xmlHttp.open("GET", "scripts/config.php?sendtest=true"+"&apprise_notification_body="+apprise_notification_body+"&apprise_config="+apprise_config+"&apprise_notification_title="+apprise_notification_title, true); // true for asynchronous
-    xmlHttp.send(null);
+    xmlHttp.open("POST", "scripts/config.php", true); // true for asynchronous
+    xmlHttp.setRequestHeader("X-Requested-With", "XMLHttpRequest");
+    xmlHttp.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+    xmlHttp.send("sendtest=true"+"&apprise_notification_body="+apprise_notification_body+"&apprise_config="+apprise_config+"&apprise_notification_title="+apprise_notification_title);
 }
 </script>
       <table class="settingstable"><tr><td>
@@ -590,6 +600,11 @@ function runProcess() {
       <table class="settingstable" style="width:100%"><tr><td>
       <h2 id="settings-notifications">Notifications</h2>
       <p><a target="_blank" href="https://github.com/caronc/apprise/wiki">Apprise Notifications</a> can be setup and enabled for 90+ notification services. Each service should be on its own line.</p>
+<?php require_once __ROOT__ . '/scripts/wrennie_here.php'; if (wrennie_here() === null) { ?>
+      <p><strong>Want alerts on your phone?</strong> Wrennie, the next version of BirdNET-Pi Enhanced, has the easier phone setup. <a href="?view=Wrennie">See what&rsquo;s new in Wrennie</a> (it needs a Raspberry Pi 4, 400 or 5 with 2 GB of memory or more).</p>
+<?php } else { ?>
+      <p><strong>Want alerts on your phone?</strong> Wrennie, which is on this Pi already, has the easier phone setup. <a href="?view=Wrennie">Switch back to Wrennie</a></p>
+<?php } ?>
       <label for="apprise_input">Apprise Notifications Configuration: </label><br>
       <textarea placeholder="mailto://{user}:{password}@gmail.com
 tgram://{bot_token}/{chat_id}
@@ -871,12 +886,11 @@ https://discordapp.com/api/webhooks/{WebhookID}/{WebhookToken}
 
       <br><br>
 
-      <input type="hidden" name="status" value="success">
       <input type="hidden" name="submit" value="settings">
 <div class="float">
       <button type="submit" id="basicformsubmit" onclick="if(document.getElementById('basicform').checkValidity()){this.innerHTML = 'Updating... please wait.';this.classList.add('disabled')}" name="view" value="Settings">
 <?php
-if(isset($_GET['status'])){
+if($settings_saved){
   echo '<script>alert("Settings successfully updated");</script>';
 }
 echo "Update Settings";

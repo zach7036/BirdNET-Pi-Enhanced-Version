@@ -419,6 +419,7 @@ if (get_included_files()[0] === __FILE__) {
       }
     }
     xhttp.open("GET", "overview.php?blacklistimage="+result, true);
+    xhttp.setRequestHeader("X-Requested-With", "XMLHttpRequest");
     xhttp.send();
 
   }

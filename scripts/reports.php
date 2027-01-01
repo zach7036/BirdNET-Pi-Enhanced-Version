@@ -53,9 +53,10 @@ switch ($type) {
     case 'weekly':
     default:
         $type = 'weekly';
-        // Anchor to the Sunday of the week containing $current_time
+        // Anchor to the Sunday of the week containing $current_time. Counted from noon, because a day
+        // has 23 or 25 hours when the clocks change: from midnight, such a week began on the Saturday.
         $w = date('w', $current_time);
-        $anchor_sunday = $current_time - ($w * 86400);
+        $anchor_sunday = strtotime(date('Y-m-d', $current_time) . ' 12:00:00') - ($w * 86400);
         $startdate = $anchor_sunday;
         $enddate = $anchor_sunday + (6 * 86400);
         

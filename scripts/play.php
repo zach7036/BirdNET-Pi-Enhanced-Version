@@ -442,34 +442,39 @@ function changeDetection(filename,copylink=false) {
     const labels = JSON.parse(this.responseText);
     let dropdown = '<input type="text" id="filterInput" placeholder="Type to filter..."> <button id="cancelButton">Cancel</button> <br><select id="labelDropdown" class="testbtn" size="5" style="display: block; margin: 0 auto;"></select>';
 
-	// Check if the modal already exists
-    let modal = document.getElementById('myModal');
-    if (!modal) {
-      // Create a modal box
-      modal = document.createElement('div');
-      modal.setAttribute('id', 'myModal');
-      modal.setAttribute('class', 'modal');
+    // A box of its own for every recording: one that is used again would still change the recording it
+    // was opened for first
+    const openBox = document.getElementById('myModal');
+    if (openBox) openBox.remove();
+    let recording = filename.split('/').pop();
+    try { recording = decodeURIComponent(recording); } catch (e) {}
 
-      // Create a content box
-      let content = document.createElement('div');
-      content.setAttribute('class', 'modal-content');
+    // Create a modal box
+    const modal = document.createElement('div');
+    modal.setAttribute('id', 'myModal');
+    modal.setAttribute('class', 'modal');
 
-      // Add a title to the modal box
-      let title = document.createElement('h2');
-      title.textContent = 'Please select the correct species here:';
-      content.appendChild(title);
+    // Create a content box
+    let content = document.createElement('div');
+    content.setAttribute('class', 'modal-content');
 
-      // Add the dropdown to the content
-      let selectElement = document.createElement('div');
-      selectElement.innerHTML = dropdown;
-      content.appendChild(selectElement);
+    // Add a title to the modal box, and which recording it is for
+    let title = document.createElement('h2');
+    title.textContent = 'Please select the correct species here:';
+    content.appendChild(title);
+    let which = document.createElement('p');
+    which.style.overflowWrap = 'anywhere';
+    which.textContent = recording;
+    content.appendChild(which);
 
-      // Append the content to the modal
-      modal.appendChild(content);
+    // Add the dropdown to the content
+    let selectElement = document.createElement('div');
+    selectElement.innerHTML = dropdown;
+    content.appendChild(selectElement);
 
-      // Append the modal to the body
-      document.body.appendChild(modal);
-    }
+    // Append the content to the modal, and the modal to the body
+    modal.appendChild(content);
+    document.body.appendChild(modal);
 
     // Display the modal
     modal.style.display = "block";
@@ -483,12 +488,9 @@ function changeDetection(filename,copylink=false) {
       dropdownList.appendChild(option);
     });
 
-    // Add an event listener to the modal box to hide it when clicked outside
-    document.addEventListener('click', function(event) {
-      if (event.target == modal) {
-        modal.style.display = "none";
-        dropdownList.selectedIndex = -1; // Reset the dropdown selection
-      }
+    // Close the box when clicked outside its content
+    modal.addEventListener('click', function(event) {
+      if (event.target == modal) modal.remove();
     });
 
     // Add an event listener to the input box to filter the dropdown list
@@ -510,10 +512,8 @@ function changeDetection(filename,copylink=false) {
       });
     });
 
-    // Add an event listener to the cancel button to hide the modal box
     document.getElementById('cancelButton').addEventListener('click', function() {
-      modal.style.display = "none";
-      dropdownList.selectedIndex = -1; // Reset the dropdown selection
+      modal.remove();
     });
 
     dropdownList.addEventListener('change', function() {
@@ -556,19 +556,17 @@ function changeDetection(filename,copylink=false) {
       if (window.BirdNETUI) {
         BirdNETUI.confirmAction({
           title: 'Change detection species',
-          message: 'Change this detection to ' + newname + '?',
+          message: 'Change ' + recording + ' to ' + newname + '?',
           confirmText: 'Change species'
         }).then(function(confirmed) {
           if (confirmed) {
             runChange();
           }
         });
-      } else if (confirm("Are you sure you want to change the specie identified in this detection to " + newname + "?") == true) {
+      } else if (confirm("Are you sure you want to change " + recording + " to " + newname + "?") == true) {
         runChange();
       }
-      // Hide the modal box and reset the dropdown selection
-      modal.style.display = "none";
-      this.selectedIndex = -1;
+      modal.remove();
     });
   }
   xhttp.open("GET", "play.php?getlabels=true", true);

@@ -14,6 +14,7 @@ usage() { echo "Usage: $0 -a backup|restore|size -f <backup_file>" 1>&2; exit 1;
 unset -v ACTION
 unset -v ARCHIVE
 unset -v QUIET
+unset -v REPLACING
 while getopts "a:f:" o; do
   case "${o}" in
     a)
@@ -110,28 +111,66 @@ restore_check() {
   fi
 }
 
+# Ends a restore with everything as it was before it
+nothing_restored() {
+  rm -fr "${UNPACK}"
+  echo "$1"
+  echo "Nothing was restored. Your recordings, detections and settings are as they were."
+  exit 1
+}
+
 late_restore_check() {
-  if [ "$ARCHIVE" == '-' ]; then
-    log "Checking backup file"
-    for obj in  "${required[@]}";do
-      part2=$(basename "$obj")
-      ! [ -e "${UNPACK}/${part2}" ] && echo Missing \'"$part2"\': corrupted backup file? && exit 1
-    done
-  fi
+  log "Checking backup file"
+  for obj in  "${required[@]}";do
+    part2=$(basename "$obj")
+    ! [ -e "${UNPACK}/${part2}" ] && nothing_restored "This backup is not complete: '$part2' is missing."
+  done
 }
 
 unpack() {
   log "Starting unpacking, this might take a while"
-  rm -fr ${UNPACK}
-  mkdir ${UNPACK}
-  tar --extract -p -f "$ARCHIVE" -C "${UNPACK}"
+  rm -fr "${UNPACK}"
+  mkdir "${UNPACK}" || nothing_restored "Could not make a folder to unpack the backup in."
+  # A backup that ends in the middle of a file is an error to tar, but one that ends right after a file
+  # is not: it only warns, and only when asked to (which a very old tar can't be).
+  local warn=--warning=missing-zero-blocks problems
+  tar $warn --create -f /dev/null -T /dev/null &>/dev/null || warn=
+  if ! problems=$(LANGUAGE=en tar --extract -p $warn -f "$ARCHIVE" -C "${UNPACK}" 2>&1) \
+    || grep -q "zero blocks missing" <<< "$problems"; then
+    tail -n 5 <<< "$problems"
+    nothing_restored "This backup could not be unpacked completely. It may be cut off (an upload or download that stopped early), or the disk may be full."
+  fi
+}
+
+# Puts back what a restore had already replaced
+undo_restore() {
+  local obj
+  for obj in  "${required[@]}";do
+    [ -e "$obj.before-restore" ] || continue
+    rm -rf "$obj"
+    mv "$obj.before-restore" "$obj"
+  done
 }
 
 restore() {
   log "Starting restore"
   for obj in  "${required[@]}";do
-    [ -d "$obj" ] && rm -rf "$obj"
-    mv "${UNPACK}/$(basename "$obj")" "$(dirname "$obj")/"
+    # Left by a restore that the power was cut on: the only copy there is
+    [ -e "$obj.before-restore" ] && ! [ -e "$obj" ] && mv "$obj.before-restore" "$obj"
+    rm -rf "$obj.before-restore"
+  done
+  # What is there now is kept next to it until everything from the backup is in its place
+  REPLACING=1
+  for obj in  "${required[@]}";do
+    if [ -e "$obj" ] && ! mv "$obj" "$obj.before-restore" || ! mv "${UNPACK}/$(basename "$obj")" "$obj"; then
+      undo_restore
+      "$my_dir/restart_services.sh" &>/dev/null
+      nothing_restored "Could not put '$(basename "$obj")' from the backup in its place."
+    fi
+  done
+  REPLACING=
+  for obj in  "${required[@]}";do
+    rm -rf "$obj.before-restore"
   done
   log "Trying to restore optional files"
   for obj in  "${optional[@]}";do
@@ -154,6 +193,7 @@ restore() {
 
 function cleanup()
 {
+  [ -n "$REPLACING" ] && undo_restore
   rm -fr ${UNPACK}
   "$my_dir/restart_services.sh" &>/dev/null
   exit

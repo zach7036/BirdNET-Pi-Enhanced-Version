@@ -16,6 +16,7 @@ $user = get_user();
 
 if (isset($_GET['sync_weather']) && $_GET['sync_weather'] == 'true') {
   ensure_authenticated('You must be authenticated to sync weather.');
+  own_script_only();
   if (!weather_sync_enabled($config)) {
     http_response_code(409);
     echo "DISABLED\nWeather syncing is disabled in Settings. No sync was started.";
@@ -121,7 +122,7 @@ if (isset($_GET['support_bundle']) && $_GET['support_bundle'] == 'true') {
     var btn = this;
     btn.disabled = true;
     showActionOutput('Syncing weather...', false);
-    fetch('scripts/doctor.php?sync_weather=true')
+    fetch('scripts/doctor.php?sync_weather=true', {headers: {'X-Requested-With': 'XMLHttpRequest'}})
       .then(function (r) { return r.text(); })
       .then(function (t) {
         showActionOutput(t, t.indexOf('Weather sync attempted.') !== 0);
