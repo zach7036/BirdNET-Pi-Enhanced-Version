@@ -149,11 +149,27 @@
   <h2>Step 3 — Run the installer</h2>
   <p>Connect over SSH from another computer, substituting the username you chose:</p>
   <pre tabindex="0"><code>ssh yourusername@birdnetpi.local</code></pre>
+  <div class="note" id="admin-password">
+    <p>
+      <strong>New SD card? Run this command first.</strong> Raspberry Pi OS now asks for your
+      password before it makes changes to the system. The installer can't type it for you, so it
+      stops. This command turns that question off:
+    </p>
+    <pre tabindex="0"><code>sudo raspi-config nonint do_sudo_pass 1</code></pre>
+    <p>
+      It asks for the password you log in with. If it says "not found", your system doesn't ask
+      this question, and you can skip this step.
+    </p>
+    <p>
+      Leave the setting off afterwards, so your station can update and restart itself. You still
+      need your password to log in to the Pi.
+    </p>
+  </div>
   <p>Then run the installer. This is the entire installation:</p>
   <pre tabindex="0"><code>curl -s https://raw.githubusercontent.com/zach7036/BirdNET-Pi-Enhanced-Version/main/newinstaller.sh | bash</code></pre>
   <p>
-    You can run this as the very first command on a fresh system — the installer takes care of
-    any and all necessary updates itself. It writes a log to
+    You don't need to update the system first — the installer takes care of any and all necessary
+    updates itself. It writes a log to
     <code>$HOME/installation-$(date "+%F").txt</code>, which is the first thing to check if
     anything goes wrong.
   </p>
